@@ -121,16 +121,16 @@ class AlarmActivity:Activity(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),8)
         draw()}
     private fun draw(){
-        val root=LinearLayout(this).apply{orientation=1;setPadding(dp(19),dp(38),dp(19),dp(100));setBackgroundColor(-1)}
+        val root=LinearLayout(this).apply{orientation=1;setPadding(dp(19),dp(38),dp(19),dp(8));setBackgroundColor(-1)}
         val header=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER;layoutDirection=View.LAYOUT_DIRECTION_RTL}
         header.addView(TextView(this).apply{text="بیدار باش";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
         val alarmMark=TextView(this).apply{text=" ⏰";textSize=24f;gravity=Gravity.CENTER;setTextColor(ink)}
         header.addView(alarmMark)
         android.animation.ObjectAnimator.ofFloat(alarmMark,"rotation",-9f,9f).apply{duration=900;repeatCount=android.animation.ValueAnimator.INFINITE;repeatMode=android.animation.ValueAnimator.REVERSE;start()}
         root.addView(header,LinearLayout.LayoutParams(-1,dp(50)))
-        val scroll=ScrollView(this);rows=LinearLayout(this).apply{orientation=1};scroll.addView(rows);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val scroll=ScrollView(this).apply{isFillViewport=true;clipToPadding=false};rows=LinearLayout(this).apply{orientation=1;setPadding(0,0,0,dp(8))};scroll.addView(rows);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         action=TextView(this).apply{text="+";textSize=43f;gravity=Gravity.CENTER;setTextColor(-1);background=circle(gold);setOnClickListener{if(selecting)deleteSelected()else startActivity(Intent(this@AlarmActivity,AlarmEditorActivity::class.java));animate().scaleX(.9f).scaleY(.9f).setDuration(80).withEndAction{animate().scaleX(1f).scaleY(1f).setDuration(130).start()}.start()}}
-        root.addView(action,LinearLayout.LayoutParams(dp(76),dp(76)).apply{gravity=Gravity.RIGHT;topMargin=dp(8);bottomMargin=dp(2)})
+        root.addView(action,LinearLayout.LayoutParams(dp(76),dp(76)).apply{gravity=Gravity.END;topMargin=dp(6);bottomMargin=dp(2)})
         setContentView(root);refresh()
     }
     private fun circle(c:Int)=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(c);setStroke(dp(2),Color.rgb(235,220,184))}
@@ -172,8 +172,8 @@ class AlarmEditorActivity:Activity(){
         body.addView(label("نام آلارم"));name=EditText(this).apply{hint="مثلاً بیدار شدن برای ورزش";textSize=17f;isSingleLine=true;background=outline();setPadding(dp(12),0,dp(12),0)};body.addView(name,LinearLayout.LayoutParams(-1,dp(54)))
         body.addView(label("انتخاب ساعت"))
         val pick=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER;background=outline()}
-        hour=NumberPicker(this).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)}}
-        minute=NumberPicker(this).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)}}
+        hour=NumberPicker(this).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};stylePicker(this)}
+        minute=NumberPicker(this).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};stylePicker(this)}
         pick.addView(hour,LinearLayout.LayoutParams(0,dp(135),1f));pick.addView(TextView(this).apply{text=":";textSize=32f;gravity=Gravity.CENTER;setTextColor(gold)},LinearLayout.LayoutParams(dp(25),-1));pick.addView(minute,LinearLayout.LayoutParams(0,dp(135),1f));body.addView(pick,LinearLayout.LayoutParams(-1,dp(140)))
         body.addView(label("تکرار در روزهای هفته"))
         val dr=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_RTL}
@@ -192,6 +192,29 @@ class AlarmEditorActivity:Activity(){
         buttons.addView(Button(this).apply{text="انصراف";isAllCaps=false;setOnClickListener{stopPreview();finish()}},LinearLayout.LayoutParams(0,dp(52),1f))
         buttons.addView(Button(this).apply{text="ذخیره آلارم";isAllCaps=false;setTextColor(-1);background=GradientDrawable().apply{cornerRadius=dp(12).toFloat();setColor(gold)};setOnClickListener{saveAlarm()}},LinearLayout.LayoutParams(0,dp(52),1f))
         root.addView(buttons);setContentView(root)
+    }
+    private fun stylePicker(picker:NumberPicker){
+        picker.descendantFocusability=NumberPicker.FOCUS_BLOCK_DESCENDANTS
+        picker.invalidate()
+        try{
+            val field=NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
+            field.isAccessible=true
+            val paint=field.get(picker) as android.graphics.Paint
+            paint.textSize=dp(39).toFloat()
+            paint.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            paint.color=ink
+            picker.invalidate()
+        }catch(_:Exception){}
+        for(i in 0 until picker.childCount){
+            val child=picker.getChildAt(i)
+            if(child is EditText){
+                child.textSize=34f
+                child.setTextColor(ink)
+                child.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+                child.gravity=Gravity.CENTER
+                child.isCursorVisible=false
+            }
+        }
     }
     private fun dayBg(on:Boolean)=GradientDrawable().apply{cornerRadius=dp(9).toFloat();setColor(if(on)gold else -1);setStroke(dp(1),gold)}
     private fun chooseSound(){AlertDialog.Builder(this).setTitle("انتخاب صدای آلارم").setItems(arrayOf("صدای پیش‌فرض گوشی","انتخاب آهنگ از گوشی","آهنگ‌های داخل TimeMate")){_,n->
