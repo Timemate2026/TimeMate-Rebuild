@@ -167,8 +167,8 @@ class AlarmEditorActivity:Activity(){
         body.addView(label("نام آلارم"));name=EditText(this).apply{hint="مثلاً بیدار شدن برای ورزش";textSize=17f;singleLine=true;background=outline();setPadding(dp(12),0,dp(12),0)};body.addView(name,LinearLayout.LayoutParams(-1,dp(54)))
         body.addView(label("انتخاب ساعت"))
         val pick=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER;background=outline()}
-        hour=NumberPicker(this).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};textSize=30f}
-        minute=NumberPicker(this).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};textSize=30f}
+        hour=NumberPicker(this).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)}}
+        minute=NumberPicker(this).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)}}
         pick.addView(hour,LinearLayout.LayoutParams(0,dp(135),1f));pick.addView(TextView(this).apply{text=":";textSize=32f;gravity=Gravity.CENTER;setTextColor(gold)},LinearLayout.LayoutParams(dp(25),-1));pick.addView(minute,LinearLayout.LayoutParams(0,dp(135),1f));body.addView(pick,LinearLayout.LayoutParams(-1,dp(140)))
         body.addView(label("تکرار در روزهای هفته"))
         val dr=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_RTL}
