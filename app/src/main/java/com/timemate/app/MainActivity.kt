@@ -1,9 +1,9 @@
 package com.timemate.app
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.*
+import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -13,75 +13,98 @@ import android.widget.*
 import java.util.Calendar
 
 class MainActivity : Activity() {
-    private var dark = false
     private var showJalaliDate = true
-    private val gold = Color.rgb(205, 164, 75)
+    private val ink = Color.rgb(48, 50, 54)
+    private val muted = Color.rgb(126, 130, 136)
+    private val accent = Color.rgb(83, 104, 126)
     private val labels = listOf("بیدارباش", "یادآورها", "یادآور دارو", "ساعت جهانی", "کرنومتر", "تنظیمات")
     private val marks = listOf("◷", "✓", "✚", "◎", "◴", "⚙")
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        dark = getPreferences(0).getBoolean("dark", false)
         render()
     }
 
     private fun render() {
-        val bg = if (dark) Color.rgb(20,20,22) else Color.rgb(247,246,242)
-        val ink = if (dark) Color.rgb(246,239,222) else Color.rgb(54,49,43)
-        val muted = if (dark) Color.rgb(183,174,155) else Color.rgb(135,126,112)
+        val bg = Color.rgb(255, 255, 255)
         window.statusBarColor = bg
         window.navigationBarColor = bg
-        window.decorView.systemUiVisibility = if (dark) 0 else
+        window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(16), dp(28), dp(16), dp(12))
+            setPadding(dp(18), dp(38), dp(18), dp(19))
             setBackgroundColor(bg)
         }
         setContentView(root)
 
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(ImageView(this).apply {
+        // Upper half: brand, clock and welcome message.
+        val upper = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(12))
+        }
+
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val logoPlate = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(17).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), Color.rgb(241, 242, 244))
+            }
+            elevation = dp(7).toFloat()
+        }
+        logoPlate.addView(ImageView(this).apply {
             setImageResource(R.drawable.timemate_launcher)
             scaleType = ImageView.ScaleType.FIT_CENTER
-        }, LinearLayout.LayoutParams(dp(42), dp(42)))
-        header.addView(TextView(this).apply {
-            text = "TimeMate"; textSize = 22f; setTextColor(ink)
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }, FrameLayout.LayoutParams(-1, -1))
+        brand.addView(logoPlate, LinearLayout.LayoutParams(dp(54), dp(54)))
+        brand.addView(TextView(this).apply {
+            text = "TimeMate"
+            textSize = 25f
+            setTextColor(ink)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setPadding(dp(9),0,0,0)
-        })
-        header.addView(View(this), LinearLayout.LayoutParams(0,1,1f))
-        header.addView(TextView(this).apply {
-            text = "☰"; textSize = 29f; gravity = Gravity.CENTER
-            setTextColor(if (dark) gold else ink)
-            setOnClickListener { showMenu() }
-        }, LinearLayout.LayoutParams(dp(44),dp(44)))
-        root.addView(header, LinearLayout.LayoutParams(-1,dp(48)))
+            letterSpacing = 0.015f
+            setPadding(dp(12), 0, 0, 0)
+        }, LinearLayout.LayoutParams(-2, -2))
+        upper.addView(brand, LinearLayout.LayoutParams(-1, dp(62)))
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4),dp(5),dp(4),dp(5))
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(0, dp(12), 0, dp(8))
         }
-        val clockBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = surface()
-            setPadding(dp(8), dp(7), dp(8), dp(7))
-            elevation = dp(4).toFloat()
+
+        val clockCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = neumorphicCard()
+            elevation = dp(6).toFloat()
+            setPadding(dp(8), dp(10), dp(8), dp(10))
         }
-        clockBox.addView(TextClock(this).apply {
-            format12Hour = "hh:mm"; format24Hour = "HH:mm"
-            textSize = 38f; gravity = Gravity.CENTER
-            setTextColor(if (dark) gold else Color.rgb(151,111,40))
-            typeface = Typeface.create("sans-serif-light",Typeface.NORMAL)
-        })
-        val dateLabel = TextView(this).apply {
+        clockCard.addView(TextClock(this).apply {
+            format12Hour = "hh:mm"
+            format24Hour = "HH:mm"
+            textSize = 43f
+            gravity = Gravity.CENTER
+            setTextColor(accent)
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            letterSpacing = 0.025f
+        }, LinearLayout.LayoutParams(-1, -2))
+        val date = TextView(this).apply {
             text = dateText()
-            textSize = 11f; gravity = Gravity.CENTER; setTextColor(muted)
-            setPadding(dp(6), dp(3), dp(6), dp(3))
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(dp(4), dp(7), dp(4), 0)
             setOnClickListener {
                 showJalaliDate = !showJalaliDate
                 text = dateText()
@@ -90,35 +113,61 @@ class MainActivity : Activity() {
                 }.start()
             }
         }
-        clockBox.addView(dateLabel)
-        hero.addView(clockBox, LinearLayout.LayoutParams(0,dp(104),1.08f).apply { marginEnd=dp(10) })
-
-        val welcome = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER }
-        welcome.addView(TextView(this).apply {
-            text="روزت زیبا 🌟"; textSize=18f; setTextColor(ink); gravity=Gravity.CENTER
-            typeface=Typeface.DEFAULT_BOLD
+        clockCard.addView(date)
+        hero.addView(clockCard, LinearLayout.LayoutParams(0, dp(142), 1.12f).apply {
+            marginEnd = dp(12)
         })
+
+        val welcome = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(5), 0, dp(5), 0)
+        }
         welcome.addView(TextView(this).apply {
-            text="من یوزی‌ام؛ همراه لحظه‌هات"; textSize=11f; setTextColor(muted); gravity=Gravity.CENTER
-        })
-        welcome.addView(YooziView())
-        hero.addView(welcome,LinearLayout.LayoutParams(0,dp(112),0.92f))
-        root.addView(hero,LinearLayout.LayoutParams(-1,dp(122)))
+            text = "سلام، خوش اومدی"
+            textSize = 19f
+            setTextColor(ink)
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        }, LinearLayout.LayoutParams(-1, -2))
+        welcome.addView(TextView(this).apply {
+            text = "امروزت رو با نظم و آرامش شروع کن."
+            textSize = 12f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(9), 0, 0)
+        }, LinearLayout.LayoutParams(-1, -2))
+        hero.addView(welcome, LinearLayout.LayoutParams(0, dp(142), 0.88f))
+        upper.addView(hero, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        root.addView(TextView(this).apply {
-            text="دسترسی سریع"; textSize=15f; setTextColor(ink)
-            typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER_VERTICAL
-        },LinearLayout.LayoutParams(-1,dp(27)))
+        root.addView(upper, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val grid=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        // A quiet dividing line separates the two equal screen areas.
+        root.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(235, 237, 240))
+        }, LinearLayout.LayoutParams(-1, dp(1)))
+
+        // Lower half: six fixed cards, three rows by two columns, no scrolling.
+        val lower = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(13), 0, 0)
+        }
         for (r in 0..2) {
-            val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
             for (c in 0..1) {
-                val i=r*2+c
-                val card=LinearLayout(this).apply {
-                    orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
-                    background=surface(); elevation=dp(3).toFloat()
-                    setPadding(dp(10),dp(4),dp(10),dp(4))
+                val i = r * 2 + c
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    background = neumorphicCard()
+                    elevation = dp(5).toFloat()
+                    setPadding(dp(7), dp(5), dp(7), dp(5))
+                    isClickable = true
+                    isFocusable = true
                     setOnClickListener {
                         isEnabled = false
                         animate().scaleX(0.96f).scaleY(0.96f).setDuration(85).withEndAction {
@@ -130,52 +179,50 @@ class MainActivity : Activity() {
                     }
                 }
                 card.addView(TextView(this).apply {
-                    text=marks[i]; textSize=24f; gravity=Gravity.CENTER
-                    setTextColor(if(dark) gold else Color.rgb(166,125,50))
-                },LinearLayout.LayoutParams(dp(35),-1))
+                    text = marks[i]
+                    textSize = 27f
+                    gravity = Gravity.CENTER
+                    setTextColor(accent)
+                    typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                }, LinearLayout.LayoutParams(-1, 0, 1.15f))
                 card.addView(TextView(this).apply {
-                    text=labels[i]; textSize=12f; setTextColor(ink)
-                    typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER_VERTICAL
-                },LinearLayout.LayoutParams(0,-1,1f))
-                row.addView(card,LinearLayout.LayoutParams(0,0,1f).apply {
-                    if(c==0) marginEnd=dp(8)
-                    bottomMargin=dp(8)
+                    text = labels[i]
+                    textSize = 13f
+                    setTextColor(ink)
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                }, LinearLayout.LayoutParams(-1, 0, 0.85f))
+                row.addView(card, LinearLayout.LayoutParams(0, -1, 1f).apply {
+                    if (c == 0) marginEnd = dp(9)
+                    if (c == 1) marginStart = dp(9)
                 })
             }
-            grid.addView(row,LinearLayout.LayoutParams(-1,0,1f))
+            lower.addView(row, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+                bottomMargin = if (r < 2) dp(11) else 0
+            })
         }
-        root.addView(grid,LinearLayout.LayoutParams(-1,0,1f))
+        root.addView(lower, LinearLayout.LayoutParams(-1, 0, 1f))
+    }
 
-        val voice=LinearLayout(this).apply {
-            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER
-            background=GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                if(dark) intArrayOf(Color.rgb(65,51,29),Color.rgb(39,34,27))
-                else intArrayOf(Color.rgb(248,239,218),Color.rgb(232,224,207))
-            ).apply { cornerRadius=dp(18).toFloat(); setStroke(dp(1),if(dark) gold else Color.rgb(211,190,151)) }
-            setOnClickListener { startVoice() }
-        }
-        voice.addView(TextView(this).apply { text="🎙"; textSize=22f; setPadding(0,0,dp(10),0) })
-        voice.addView(TextView(this).apply {
-            text="دستیار صوتی  ·  برای صحبت لمس کن"; textSize=13f
-            setTextColor(if(dark) Color.rgb(245,220,166) else Color.rgb(105,78,35))
-            typeface=Typeface.DEFAULT_BOLD
-        })
-        root.addView(voice,LinearLayout.LayoutParams(-1,dp(54)).apply { topMargin=dp(3) })
+    private fun neumorphicCard() = GradientDrawable().apply {
+        cornerRadius = dp(21).toFloat()
+        setColor(Color.rgb(255, 255, 255))
+        setStroke(dp(1), Color.rgb(242, 243, 245))
     }
 
     private fun dateText(): String {
         val c = Calendar.getInstance()
-        val weekdays = arrayOf("یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه")
-        val jalaliMonths = arrayOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+        val weekdays = arrayOf("یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه")
+        val jalaliMonths = arrayOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
         val gy = c.get(Calendar.YEAR)
         val gm = c.get(Calendar.MONTH) + 1
         val gd = c.get(Calendar.DAY_OF_MONTH)
         val weekday = weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]
         if (!showJalaliDate) {
-            val names = arrayOf("ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر")
-            return "$weekday، $gd ${names[gm-1]} $gy  ·  لمس برای شمسی"
+            val names = arrayOf("ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر")
+            return "$weekday، $gd ${names[gm - 1]} $gy  ·  لمس برای شمسی"
         }
-        val gdm = intArrayOf(0,31,if (isLeap(gy)) 29 else 28,31,30,31,30,31,31,30,31,30,31)
+        val gdm = intArrayOf(0, 31, if (isLeap(gy)) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
         val gy2 = if (gm > 2) gy + 1 else gy
         var days = 355666 + 365 * gy + (gy2 + 3) / 4 - (gy2 + 99) / 100 + (gy2 + 399) / 400 + gd
         for (m in 1 until gm) days += gdm[m]
@@ -186,71 +233,37 @@ class MainActivity : Activity() {
         if (days > 365) { jy += (days - 1) / 365; days = (days - 1) % 365 }
         val jm = if (days < 186) 1 + days / 31 else 7 + (days - 186) / 30
         val jd = 1 + if (days < 186) days % 31 else (days - 186) % 30
-        return "$weekday، $jd ${jalaliMonths[jm-1]} $jy  ·  لمس برای میلادی"
+        return "$weekday، $jd ${jalaliMonths[jm - 1]} $jy  ·  لمس برای میلادی"
     }
 
     private fun isLeap(year: Int): Boolean =
         year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
-    private fun surface()=GradientDrawable().apply {
-        cornerRadius=dp(17).toFloat()
-        setColor(if(dark) Color.rgb(39,39,42) else Color.rgb(255,254,251))
-        setStroke(dp(1),if(dark) Color.rgb(65,59,48) else Color.rgb(231,224,211))
-    }
 
-    private fun showMenu() {
-        val opts=arrayOf(if(dark) "فعال‌کردن تم روشن" else "فعال‌کردن تم مشکی و طلایی","درباره TimeMate")
-        AlertDialog.Builder(this).setItems(opts) { _,which ->
-            if(which==0) {
-                dark=!dark
-                getPreferences(0).edit().putBoolean("dark",dark).apply()
-                render()
-            } else AlertDialog.Builder(this).setMessage("TimeMate 1.0\nهمراه مدیریت زمان")
-                .setPositiveButton("باشه",null).show()
-        }.show()
-    }
-
-    private fun openFeature(i:Int) {
-        if(i==5) { showMenu(); return }
-        val msgs=arrayOf("بخش بیدارباش در مرحله بعد تکمیل می‌شود.",
-            "بخش یادآورها در مرحله بعد تکمیل می‌شود.","یادآور دارو در مرحله بعد تکمیل می‌شود.",
-            "ساعت جهانی در مرحله بعد تکمیل می‌شود.","کرنومتر در مرحله بعد تکمیل می‌شود.")
-        Toast.makeText(this,msgs[i],Toast.LENGTH_SHORT).show()
+    private fun openFeature(i: Int) {
+        if (i == 5) {
+            Toast.makeText(this, "تنظیمات در مرحله بعد تکمیل می‌شود.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val msgs = arrayOf(
+            "بخش بیدارباش در مرحله بعد تکمیل می‌شود.",
+            "بخش یادآورها در مرحله بعد تکمیل می‌شود.",
+            "یادآور دارو در مرحله بعد تکمیل می‌شود.",
+            "ساعت جهانی در مرحله بعد تکمیل می‌شود.",
+            "کرنومتر در مرحله بعد تکمیل می‌شود."
+        )
+        Toast.makeText(this, msgs[i], Toast.LENGTH_SHORT).show()
     }
 
     private fun startVoice() {
         try {
-            val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE,"fa-IR")
-                putExtra(RecognizerIntent.EXTRA_PROMPT,"چه کاری برات انجام بدم؟")
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "چه کاری برات انجام بدم؟")
             }
-            startActivityForResult(intent,71)
-        } catch (_:Exception) {
-            Toast.makeText(this,"سرویس تشخیص گفتار روی این دستگاه در دسترس نیست.",Toast.LENGTH_LONG).show()
-        }
-    }
-
-    inner class YooziView:View(this@MainActivity) {
-        private val p=Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onDraw(canvas:Canvas) {
-            super.onDraw(canvas)
-            val cx=width/2f; val cy=height*.53f; val s=minOf(width,height)*.42f
-            p.color=Color.rgb(191,139,66)
-            canvas.drawCircle(cx-s*.68f,cy-s*.65f,s*.43f,p)
-            canvas.drawCircle(cx+s*.68f,cy-s*.65f,s*.43f,p)
-            p.color=Color.rgb(218,174,111)
-            canvas.drawOval(cx-s,cy-s*.9f,cx+s,cy+s*.95f,p)
-            p.color=Color.rgb(80,52,33)
-            canvas.drawOval(cx-s*.72f,cy-s*.05f,cx-s*.1f,cy+s*.62f,p)
-            canvas.drawOval(cx+s*.1f,cy-s*.05f,cx+s*.72f,cy+s*.62f,p)
-            p.color=Color.rgb(46,132,91)
-            canvas.drawCircle(cx-s*.34f,cy-s*.08f,s*.16f,p)
-            canvas.drawCircle(cx+s*.34f,cy-s*.08f,s*.16f,p)
-            p.color=Color.WHITE
-            canvas.drawCircle(cx-s*.34f,cy-s*.08f,s*.065f,p)
-            canvas.drawCircle(cx+s*.34f,cy-s*.08f,s*.065f,p)
-            p.color=Color.rgb(65,43,35)
-            canvas.drawOval(cx-s*.18f,cy+s*.28f,cx+s*.18f,cy+s*.49f,p)
+            startActivityForResult(intent, 71)
+        } catch (_: Exception) {
+            Toast.makeText(this, "سرویس تشخیص گفتار روی این دستگاه در دسترس نیست.", Toast.LENGTH_LONG).show()
         }
     }
 }
