@@ -164,7 +164,7 @@ class AlarmEditorActivity:Activity(){
         val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(-1)}
         val scroll=ScrollView(this);val body=LinearLayout(this).apply{orientation=1;layoutDirection=View.LAYOUT_DIRECTION_RTL;setPadding(dp(20),dp(28),dp(20),dp(16))}
         body.addView(TextView(this).apply{text="تنظیم آلارم جدید";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD},LinearLayout.LayoutParams(-1,dp(48)))
-        body.addView(label("نام آلارم"));name=EditText(this).apply{hint="مثلاً بیدار شدن برای ورزش";textSize=17f;singleLine=true;background=outline();setPadding(dp(12),0,dp(12),0)};body.addView(name,LinearLayout.LayoutParams(-1,dp(54)))
+        body.addView(label("نام آلارم"));name=EditText(this).apply{hint="مثلاً بیدار شدن برای ورزش";textSize=17f;isSingleLine=true;background=outline();setPadding(dp(12),0,dp(12),0)};body.addView(name,LinearLayout.LayoutParams(-1,dp(54)))
         body.addView(label("انتخاب ساعت"))
         val pick=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER;background=outline()}
         hour=NumberPicker(this).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)}}
