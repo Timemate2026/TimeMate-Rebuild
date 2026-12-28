@@ -121,11 +121,16 @@ class AlarmActivity:Activity(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),8)
         draw()}
     private fun draw(){
-        val root=LinearLayout(this).apply{orientation=1;setPadding(dp(19),dp(38),dp(19),dp(12));setBackgroundColor(-1)}
-        root.addView(TextView(this).apply{text="بیدار باش  ⏰";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD},LinearLayout.LayoutParams(-1,dp(50)))
+        val root=LinearLayout(this).apply{orientation=1;setPadding(dp(19),dp(38),dp(19),dp(20));setBackgroundColor(-1)}
+        val header=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER;layoutDirection=View.LAYOUT_DIRECTION_RTL}
+        header.addView(TextView(this).apply{text="بیدار باش";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
+        val alarmMark=TextView(this).apply{text=" ⏰";textSize=24f;gravity=Gravity.CENTER;setTextColor(ink)}
+        header.addView(alarmMark)
+        alarmMark.animate().rotationBy(10f).setDuration(450).withEndAction{alarmMark.animate().rotationBy(-20f).setDuration(900).withEndAction{alarmMark.animate().rotationBy(10f).setDuration(450).start()}.start()}.start()
+        root.addView(header,LinearLayout.LayoutParams(-1,dp(50)))
         val scroll=ScrollView(this);rows=LinearLayout(this).apply{orientation=1};scroll.addView(rows);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         action=TextView(this).apply{text="+";textSize=43f;gravity=Gravity.CENTER;setTextColor(-1);background=circle(gold);setOnClickListener{if(selecting)deleteSelected()else startActivity(Intent(this@AlarmActivity,AlarmEditorActivity::class.java));animate().scaleX(.9f).scaleY(.9f).setDuration(80).withEndAction{animate().scaleX(1f).scaleY(1f).setDuration(130).start()}.start()}}
-        root.addView(action,LinearLayout.LayoutParams(dp(64),dp(64)).apply{gravity=Gravity.RIGHT;topMargin=dp(8);bottomMargin=dp(4)})
+        root.addView(action,LinearLayout.LayoutParams(dp(76),dp(76)).apply{gravity=Gravity.RIGHT;topMargin=dp(8);bottomMargin=dp(2)})
         setContentView(root);refresh()
     }
     private fun circle(c:Int)=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(c);setStroke(dp(2),Color.rgb(235,220,184))}
@@ -143,7 +148,7 @@ class AlarmActivity:Activity(){
             row.addView(detail,LinearLayout.LayoutParams(0,-2,1f))
             row.addView(Switch(this).apply{isChecked=a.enabled;buttonTintList=android.content.res.ColorStateList.valueOf(gold);setOnCheckedChangeListener{_,v->val l=AlarmStore.all(this@AlarmActivity);val ix=l.indexOfFirst{it.id==a.id};if(ix>=0)l[ix]=l[ix].copy(enabled=v);AlarmStore.save(this@AlarmActivity,l);if(v)AlarmScheduler.set(this@AlarmActivity,a.copy(enabled=true))else AlarmScheduler.cancel(this@AlarmActivity,a.id);refresh()}})
             row.setOnLongClickListener{selecting=true;selected.clear();selected.add(a.id);refresh();true}
-            row.setOnClickListener{if(selecting){if(selected.contains(a.id))selected.remove(a.id)else selected.add(a.id);refresh()}}
+            row.setOnClickListener{if(selecting){if(selected.contains(a.id))selected.remove(a.id)else selected.add(a.id);refresh()}else{startActivity(Intent(this@AlarmActivity,AlarmEditorActivity::class.java).putExtra("alarm_id",a.id))}}
             rows.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
         }
     }
@@ -154,12 +159,12 @@ class AlarmActivity:Activity(){
 
 class AlarmEditorActivity:Activity(){
     private val gold=Color.rgb(174,142,78);private val ink=Color.rgb(48,50,54);private lateinit var name:EditText;private lateinit var hour:NumberPicker;private lateinit var minute:NumberPicker;private lateinit var volume:SeekBar;private lateinit var volText:TextView;private lateinit var vibrate:Switch
-    private val dayButtons=linkedMapOf<Int,ToggleButton>();private var mode="default";private var sound="";private var uri="";private var player:MediaPlayer?=null
+    private val dayButtons=linkedMapOf<Int,ToggleButton>();private var mode="default";private var sound="";private var uri="";private var player:MediaPlayer?=null;private var editingId=-1
     private val days=listOf(Calendar.SATURDAY to "شنبه",Calendar.SUNDAY to "یکشنبه",Calendar.MONDAY to "دوشنبه",Calendar.TUESDAY to "سه‌شنبه",Calendar.WEDNESDAY to "چهارشنبه",Calendar.THURSDAY to "پنجشنبه",Calendar.FRIDAY to "جمعه")
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
-    private fun outline()=GradientDrawable().apply{cornerRadius=dp(13).toFloat();setColor(-1);setStroke(dp(1),Color.rgb(218,210,194))}
+    private fun outline()=GradientDrawable().apply{cornerRadius=dp(13).toFloat();setColor(-1);setStroke(dp(2),Color.rgb(190,178,153))}
     private fun label(t:String)=TextView(this).apply{text=t;textSize=15f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD;setPadding(0,dp(17),0,dp(8))}
-    override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=-1;window.navigationBarColor=-1;window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;draw()}
+    override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=-1;window.navigationBarColor=-1;window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;editingId=intent.getIntExtra("alarm_id",-1);draw();if(editingId!=-1)loadExisting()}
     private fun draw(){
         val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(-1)}
         val scroll=ScrollView(this);val body=LinearLayout(this).apply{orientation=1;layoutDirection=View.LAYOUT_DIRECTION_RTL;setPadding(dp(20),dp(28),dp(20),dp(16))}
@@ -172,9 +177,9 @@ class AlarmEditorActivity:Activity(){
         pick.addView(hour,LinearLayout.LayoutParams(0,dp(135),1f));pick.addView(TextView(this).apply{text=":";textSize=32f;gravity=Gravity.CENTER;setTextColor(gold)},LinearLayout.LayoutParams(dp(25),-1));pick.addView(minute,LinearLayout.LayoutParams(0,dp(135),1f));body.addView(pick,LinearLayout.LayoutParams(-1,dp(140)))
         body.addView(label("تکرار در روزهای هفته"))
         val dr=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_RTL}
-        days.forEach{(d,t)->val b=ToggleButton(this).apply{textOn=t;textOff=t;isAllCaps=false;textSize=10f;background=dayBg(false);setTextColor(ink);setOnCheckedChangeListener{v,on->v.background=dayBg(on);(v as TextView).setTextColor(if(on)-1 else ink)}};dayButtons[d]=b;dr.addView(b,LinearLayout.LayoutParams(0,dp(48),1f).apply{marginEnd=dp(2);marginStart=dp(2)})};body.addView(dr)
+        days.forEach{(d,t)->val b=ToggleButton(this).apply{textOn=t;textOff=t;text=t;isAllCaps=false;textSize=10f;background=dayBg(false);setTextColor(ink);setOnCheckedChangeListener{v,on->v.text=t;v.background=dayBg(on);v.setTextColor(if(on)-1 else ink)}};dayButtons[d]=b;dr.addView(b,LinearLayout.LayoutParams(0,dp(48),1f).apply{marginEnd=dp(2);marginStart=dp(2)})};body.addView(dr)
         body.addView(label("صدای زنگ"));body.addView(Button(this).apply{text="انتخاب صدای زنگ  ›";isAllCaps=false;background=outline();setTextColor(ink);setOnClickListener{chooseSound()}},LinearLayout.LayoutParams(-1,dp(52)))
-        body.addView(Button(this).apply{text="▶  تست صدا";isAllCaps=false;setOnClickListener{preview()}},LinearLayout.LayoutParams(-1,dp(44)))
+        
         body.addView(label("بلندی صدا  •  افزایش تدریجی طی ۶۰ ثانیه"))
         val vr=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL}
         volume=SeekBar(this).apply{max=100;progress=80;progressTintList=android.content.res.ColorStateList.valueOf(gold);thumbTintList=android.content.res.ColorStateList.valueOf(gold)}
@@ -212,13 +217,15 @@ class AlarmEditorActivity:Activity(){
         player!!.setVolume(volume.progress/100f,volume.progress/100f);player!!.isLooping=false;player!!.setOnPreparedListener{it.start()};player!!.prepareAsync()
     }catch(_:Exception){Toast.makeText(this,"پخش این صدا ممکن نشد.",Toast.LENGTH_SHORT).show()}}
     private fun stopPreview(){try{player?.stop()}catch(_:Exception){};player?.release();player=null}
+    private fun loadExisting(){val a=AlarmStore.get(this,editingId)?:return;name.setText(a.name);hour.value=a.hour;minute.value=a.minute;mode=a.mode;sound=a.sound;uri=a.uri;volume.progress=a.volume;volText.text=a.volume.toString()+"٪";vibrate.isChecked=a.vibrate;dayButtons.forEach{(d,b)->b.isChecked=a.days.contains(d);b.text=days.first{it.first==d}.second;b.background=dayBg(b.isChecked);b.setTextColor(if(b.isChecked)-1 else ink)}}
     private fun saveAlarm(){val n=name.text.toString().trim();if(n.isEmpty()){name.error="نام آلارم را وارد کنید";return}
         val ds=dayButtons.filterValues{it.isChecked}.keys.toSet();val h=hour.value;val m=minute.value
         val snd=if(mode=="app")sound.substringBeforeLast('.') else if(mode=="phone")"آهنگ گوشی" else "پیش‌فرض گوشی"
         val summary="نام: "+n+"\nساعت: "+String.format(Locale.US,"%02d:%02d",h,m)+"\nتکرار: "+if(ds.isEmpty())"فقط یک‌بار" else ds.joinToString("، "){d->days.first{it.first==d}.second}+"\nصدا: "+snd+"\nبلندی: "+volume.progress+"٪\nافزایش تدریجی: ۶۰ ثانیه\nلرزش: "+if(vibrate.isChecked)"روشن" else "خاموش"
         AlertDialog.Builder(this).setTitle("مرور و ثبت آلارم").setMessage(summary).setNegativeButton("ویرایش",null).setPositiveButton("تأیید و ذخیره"){_,_->
-            val all=AlarmStore.all(this);val id=(all.maxOfOrNull{it.id}?:0)+1;val a=AlarmItem(id,n,h,m,ds,mode,sound,uri,volume.progress,vibrate.isChecked)
-            all.add(a);AlarmStore.save(this,all);AlarmScheduler.set(this,a);stopPreview();finish()
+            val all=AlarmStore.all(this);val id=if(editingId!=-1)editingId else (all.maxOfOrNull{it.id}?:0)+1;val a=AlarmItem(id,n,h,m,ds,mode,sound,uri,volume.progress,vibrate.isChecked)
+            if(editingId!=-1){AlarmScheduler.cancel(this,id);val ix=all.indexOfFirst{it.id==id};if(ix>=0)all[ix]=a else all.add(a)}else all.add(a)
+            AlarmStore.save(this,all);AlarmScheduler.set(this,a);stopPreview();finish()
         }.show()}
     override fun onBackPressed(){stopPreview();super.onBackPressed()}
     override fun onDestroy(){stopPreview();super.onDestroy()}
