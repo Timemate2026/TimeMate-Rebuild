@@ -114,16 +114,25 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
+    private val accessibleSizeDp = 48f
     override fun onDraw(canvas:android.graphics.Canvas){
         try{
-            val size=(42f*resources.displayMetrics.density).toInt()
+            val size=accessibleSizeDp*resources.displayMetrics.density
             val sizeField=NumberPicker::class.java.getDeclaredField("mTextSize").apply{isAccessible=true}
-            sizeField.setInt(this,size)
+            sizeField.setFloat(this,size)
             val paintField=NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint").apply{isAccessible=true}
             val paint=paintField.get(this) as android.graphics.Paint
-            paint.textSize=size.toFloat()
+            paint.textSize=size
             paint.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
             paint.color=Color.rgb(48,50,54)
+            for(i in 0 until childCount){
+                val child=getChildAt(i)
+                if(child is TextView){
+                    child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,accessibleSizeDp)
+                    child.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+                    child.setTextColor(Color.rgb(48,50,54))
+                }
+            }
         }catch(_:Exception){}
         super.onDraw(canvas)
     }
@@ -146,8 +155,8 @@ class AlarmActivity:Activity(){
         val scroll=ScrollView(this).apply{isFillViewport=true;clipToPadding=false};rows=LinearLayout(this).apply{orientation=1;setPadding(0,0,0,dp(8))};scroll.addView(rows);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         val footer=FrameLayout(this).apply{setBackgroundColor(Color.TRANSPARENT);clipChildren=false;clipToPadding=false}
         action=TextView(this).apply{text="+";textSize=43f;gravity=Gravity.CENTER;includeFontPadding=false;setTextColor(-1);background=circle(gold);foreground=null;setOnClickListener{if(selecting)deleteSelected()else startActivity(Intent(this@AlarmActivity,AlarmEditorActivity::class.java));animate().scaleX(.9f).scaleY(.9f).setDuration(80).withEndAction{animate().scaleX(1f).scaleY(1f).setDuration(130).start()}.start()}}
-        footer.addView(action,FrameLayout.LayoutParams(dp(76),dp(76),Gravity.END or Gravity.CENTER_VERTICAL))
-        root.addView(footer,LinearLayout.LayoutParams(-1,dp(82)))
+        footer.addView(action,FrameLayout.LayoutParams(dp(76),dp(76),Gravity.CENTER))
+        root.addView(footer,LinearLayout.LayoutParams(dp(76),dp(82)).apply{gravity=Gravity.END})
         setContentView(root);refresh()
     }
     private fun circle(c:Int)=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(c);setStroke(dp(2),Color.rgb(235,220,184))}
@@ -159,7 +168,11 @@ class AlarmActivity:Activity(){
             if(selecting)row.addView(CheckBox(this).apply{isChecked=selected.contains(a.id);buttonTintList=android.content.res.ColorStateList.valueOf(gold);setOnCheckedChangeListener{_,v->if(v)selected.add(a.id)else selected.remove(a.id)} })
             val detail=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_VERTICAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
             detail.addView(TextView(this).apply{text=String.format(Locale.US,"%02d:%02d",a.hour,a.minute);textSize=27f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
-            detail.addView(TextView(this).apply{text=a.name+"  •  "+if(a.days.isEmpty())"فقط یک‌بار" else "تکرار هفتگی";textSize=13f;setTextColor(muted)})
+            val repeatText=if(a.days.isEmpty())"فقط یک‌بار" else {
+                val dayNames=listOf(Calendar.SUNDAY to "یکشنبه",Calendar.MONDAY to "دوشنبه",Calendar.TUESDAY to "سه‌شنبه",Calendar.WEDNESDAY to "چهارشنبه",Calendar.THURSDAY to "پنجشنبه",Calendar.FRIDAY to "جمعه",Calendar.SATURDAY to "شنبه")
+                "تکرار هفتگی ("+dayNames.filter{a.days.contains(it.first)}.joinToString("، "){it.second}+")"
+            }
+            detail.addView(TextView(this).apply{text=a.name+"  •  "+repeatText;textSize=13f;setTextColor(muted)})
             val delta=AlarmScheduler.next(a,System.currentTimeMillis())-System.currentTimeMillis();val h=delta/3600000;val m=(delta%3600000)/60000
             detail.addView(TextView(this).apply{text=if(a.enabled)"تا زنگ بعدی: "+h+" ساعت و "+m+" دقیقه" else "غیرفعال";textSize=12f;setTextColor(gold)})
             row.addView(detail,LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(19)})
