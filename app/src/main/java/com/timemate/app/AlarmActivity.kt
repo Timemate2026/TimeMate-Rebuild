@@ -121,7 +121,7 @@ class AlarmActivity:Activity(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),8)
         draw()}
     private fun draw(){
-        val root=LinearLayout(this).apply{orientation=1;setPadding(dp(19),dp(38),dp(19),dp(20));setBackgroundColor(-1)}
+        val root=LinearLayout(this).apply{orientation=1;setPadding(dp(19),dp(38),dp(19),dp(100));setBackgroundColor(-1)}
         val header=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER;layoutDirection=View.LAYOUT_DIRECTION_RTL}
         header.addView(TextView(this).apply{text="بیدار باش";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
         val alarmMark=TextView(this).apply{text=" ⏰";textSize=24f;gravity=Gravity.CENTER;setTextColor(ink)}
