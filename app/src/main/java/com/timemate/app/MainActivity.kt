@@ -257,6 +257,10 @@ class MainActivity : Activity() {
         year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
 
     private fun openFeature(i: Int) {
+        if (i == 0) {
+            startActivity(Intent(this, AlarmActivity::class.java))
+            return
+        }
         if (i == 5) {
             Toast.makeText(this, "تنظیمات در مرحله بعد تکمیل می‌شود.", Toast.LENGTH_SHORT).show()
             return
