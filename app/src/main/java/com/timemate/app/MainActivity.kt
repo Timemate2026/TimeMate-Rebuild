@@ -13,6 +13,7 @@ import android.widget.*
 
 class MainActivity : Activity() {
     private var dark = false
+    private var showJalaliDate = true
     private val gold = Color.rgb(205, 164, 75)
     private val labels = listOf("بیدارباش", "یادآورها", "یادآور دارو", "ساعت جهانی", "کرنومتر", "تنظیمات")
     private val marks = listOf("◷", "✓", "✚", "◎", "◴", "⚙")
@@ -75,10 +76,19 @@ class MainActivity : Activity() {
             setTextColor(if (dark) gold else Color.rgb(151,111,40))
             typeface = Typeface.create("sans-serif-light",Typeface.NORMAL)
         })
-        clockBox.addView(TextClock(this).apply {
-            format12Hour = "EEEE، d MMMM"; format24Hour = "EEEE، d MMMM"
+        val dateLabel = TextView(this).apply {
+            text = dateText()
             textSize = 11f; gravity = Gravity.CENTER; setTextColor(muted)
-        })
+            setPadding(dp(6), dp(3), dp(6), dp(3))
+            setOnClickListener {
+                showJalaliDate = !showJalaliDate
+                text = dateText()
+                animate().alpha(0.35f).setDuration(90).withEndAction {
+                    animate().alpha(1f).setDuration(180).start()
+                }.start()
+            }
+        }
+        clockBox.addView(dateLabel)
         hero.addView(clockBox, LinearLayout.LayoutParams(0,dp(104),1.08f).apply { marginEnd=dp(10) })
 
         val welcome = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER }
@@ -107,7 +117,15 @@ class MainActivity : Activity() {
                     orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
                     background=surface(); elevation=dp(3).toFloat()
                     setPadding(dp(10),dp(4),dp(10),dp(4))
-                    setOnClickListener { openFeature(i) }
+                    setOnClickListener {
+                        isEnabled = false
+                        animate().scaleX(0.96f).scaleY(0.96f).setDuration(85).withEndAction {
+                            animate().scaleX(1f).scaleY(1f).setDuration(130).withEndAction {
+                                isEnabled = true
+                                openFeature(i)
+                            }.start()
+                        }.start()
+                    }
                 }
                 card.addView(TextView(this).apply {
                     text=marks[i]; textSize=24f; gravity=Gravity.CENTER
@@ -143,6 +161,34 @@ class MainActivity : Activity() {
         root.addView(voice,LinearLayout.LayoutParams(-1,dp(54)).apply { topMargin=dp(3) })
     }
 
+    private fun dateText(): String {
+        val c = Calendar.getInstance()
+        val weekdays = arrayOf("یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه")
+        val jalaliMonths = arrayOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+        val gy = c.get(Calendar.YEAR)
+        val gm = c.get(Calendar.MONTH) + 1
+        val gd = c.get(Calendar.DAY_OF_MONTH)
+        val weekday = weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]
+        if (!showJalaliDate) {
+            val names = arrayOf("ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر")
+            return "$weekday، $gd ${names[gm-1]} $gy  ·  لمس برای شمسی"
+        }
+        val gdm = intArrayOf(0,31,if (isLeap(gy)) 29 else 28,31,30,31,30,31,31,30,31,30,31)
+        val gy2 = if (gm > 2) gy + 1 else gy
+        var days = 355666 + 365 * gy + (gy2 + 3) / 4 - (gy2 + 99) / 100 + (gy2 + 399) / 400 + gd
+        for (m in 1 until gm) days += gdm[m]
+        var jy = -1595 + 33 * (days / 12053)
+        days %= 12053
+        jy += 4 * (days / 1461)
+        days %= 1461
+        if (days > 365) { jy += (days - 1) / 365; days = (days - 1) % 365 }
+        val jm = if (days < 186) 1 + days / 31 else 7 + (days - 186) / 30
+        val jd = 1 + if (days < 186) days % 31 else (days - 186) % 30
+        return "$weekday، $jd ${jalaliMonths[jm-1]} $jy  ·  لمس برای میلادی"
+    }
+
+    private fun isLeap(year: Int): Boolean =
+        year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
     private fun surface()=GradientDrawable().apply {
         cornerRadius=dp(17).toFloat()
         setColor(if(dark) Color.rgb(39,39,42) else Color.rgb(245,246,249))
