@@ -126,7 +126,7 @@ class AlarmActivity:Activity(){
         header.addView(TextView(this).apply{text="بیدار باش";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
         val alarmMark=TextView(this).apply{text=" ⏰";textSize=24f;gravity=Gravity.CENTER;setTextColor(ink)}
         header.addView(alarmMark)
-        alarmMark.animate().rotationBy(10f).setDuration(450).withEndAction{alarmMark.animate().rotationBy(-20f).setDuration(900).withEndAction{alarmMark.animate().rotationBy(10f).setDuration(450).start()}.start()}.start()
+        android.animation.ObjectAnimator.ofFloat(alarmMark,"rotation",-9f,9f).apply{duration=900;repeatCount=android.animation.ValueAnimator.INFINITE;repeatMode=android.animation.ValueAnimator.REVERSE;start()}
         root.addView(header,LinearLayout.LayoutParams(-1,dp(50)))
         val scroll=ScrollView(this);rows=LinearLayout(this).apply{orientation=1};scroll.addView(rows);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         action=TextView(this).apply{text="+";textSize=43f;gravity=Gravity.CENTER;setTextColor(-1);background=circle(gold);setOnClickListener{if(selecting)deleteSelected()else startActivity(Intent(this@AlarmActivity,AlarmEditorActivity::class.java));animate().scaleX(.9f).scaleY(.9f).setDuration(80).withEndAction{animate().scaleX(1f).scaleY(1f).setDuration(130).start()}.start()}}
@@ -168,7 +168,7 @@ class AlarmEditorActivity:Activity(){
     private fun draw(){
         val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(-1)}
         val scroll=ScrollView(this);val body=LinearLayout(this).apply{orientation=1;layoutDirection=View.LAYOUT_DIRECTION_RTL;setPadding(dp(20),dp(28),dp(20),dp(16))}
-        body.addView(TextView(this).apply{text="تنظیم آلارم جدید";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD},LinearLayout.LayoutParams(-1,dp(48)))
+        body.addView(TextView(this).apply{text=if(editingId==-1)"تنظیم آلارم جدید" else "ویرایش آلارم";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD},LinearLayout.LayoutParams(-1,dp(48)))
         body.addView(label("نام آلارم"));name=EditText(this).apply{hint="مثلاً بیدار شدن برای ورزش";textSize=17f;isSingleLine=true;background=outline();setPadding(dp(12),0,dp(12),0)};body.addView(name,LinearLayout.LayoutParams(-1,dp(54)))
         body.addView(label("انتخاب ساعت"))
         val pick=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER;background=outline()}
