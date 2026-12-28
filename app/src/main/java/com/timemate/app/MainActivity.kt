@@ -10,6 +10,7 @@ import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import java.util.Calendar
 
 class MainActivity : Activity() {
     private var dark = false
