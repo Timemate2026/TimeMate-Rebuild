@@ -27,9 +27,9 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
-        val bg = if (dark) Color.rgb(20,20,22) else Color.rgb(239,240,243)
-        val ink = if (dark) Color.rgb(246,239,222) else Color.rgb(48,51,59)
-        val muted = if (dark) Color.rgb(183,174,155) else Color.rgb(112,117,127)
+        val bg = if (dark) Color.rgb(20,20,22) else Color.rgb(247,246,242)
+        val ink = if (dark) Color.rgb(246,239,222) else Color.rgb(54,49,43)
+        val muted = if (dark) Color.rgb(183,174,155) else Color.rgb(135,126,112)
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = if (dark) 0 else
@@ -38,7 +38,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setPadding(dp(16), dp(28), dp(16), dp(12))
             setBackgroundColor(bg)
         }
         setContentView(root)
@@ -49,7 +49,7 @@ class MainActivity : Activity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
         header.addView(TextView(this).apply {
-            text = "TimeMate"; textSize = 21f; setTextColor(ink)
+            text = "TimeMate"; textSize = 22f; setTextColor(ink)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setPadding(dp(9),0,0,0)
         })
@@ -69,11 +69,12 @@ class MainActivity : Activity() {
         val clockBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             background = surface()
-            elevation = dp(3).toFloat()
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            elevation = dp(4).toFloat()
         }
         clockBox.addView(TextClock(this).apply {
             format12Hour = "hh:mm"; format24Hour = "HH:mm"
-            textSize = 35f; gravity = Gravity.CENTER
+            textSize = 38f; gravity = Gravity.CENTER
             setTextColor(if (dark) gold else Color.rgb(151,111,40))
             typeface = Typeface.create("sans-serif-light",Typeface.NORMAL)
         })
@@ -105,7 +106,7 @@ class MainActivity : Activity() {
         root.addView(hero,LinearLayout.LayoutParams(-1,dp(122)))
 
         root.addView(TextView(this).apply {
-            text="دسترسی سریع"; textSize=14f; setTextColor(ink)
+            text="دسترسی سریع"; textSize=15f; setTextColor(ink)
             typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER_VERTICAL
         },LinearLayout.LayoutParams(-1,dp(27)))
 
@@ -192,8 +193,8 @@ class MainActivity : Activity() {
         year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
     private fun surface()=GradientDrawable().apply {
         cornerRadius=dp(17).toFloat()
-        setColor(if(dark) Color.rgb(39,39,42) else Color.rgb(245,246,249))
-        setStroke(dp(1),if(dark) Color.rgb(65,59,48) else Color.rgb(229,231,236))
+        setColor(if(dark) Color.rgb(39,39,42) else Color.rgb(255,254,251))
+        setStroke(dp(1),if(dark) Color.rgb(65,59,48) else Color.rgb(231,224,211))
     }
 
     private fun showMenu() {
