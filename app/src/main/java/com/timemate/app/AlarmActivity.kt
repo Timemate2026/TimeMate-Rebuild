@@ -145,7 +145,7 @@ class AlarmActivity:Activity(){
             detail.addView(TextView(this).apply{text=a.name+"  •  "+if(a.days.isEmpty())"فقط یک‌بار" else "تکرار هفتگی";textSize=13f;setTextColor(muted)})
             val delta=AlarmScheduler.next(a,System.currentTimeMillis())-System.currentTimeMillis();val h=delta/3600000;val m=(delta%3600000)/60000
             detail.addView(TextView(this).apply{text=if(a.enabled)"تا زنگ بعدی: "+h+" ساعت و "+m+" دقیقه" else "غیرفعال";textSize=12f;setTextColor(gold)})
-            row.addView(detail,LinearLayout.LayoutParams(0,-2,1f))
+            row.addView(detail,LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(19)})
             row.addView(Switch(this).apply{isChecked=a.enabled;buttonTintList=android.content.res.ColorStateList.valueOf(gold);setOnCheckedChangeListener{_,v->val l=AlarmStore.all(this@AlarmActivity);val ix=l.indexOfFirst{it.id==a.id};if(ix>=0)l[ix]=l[ix].copy(enabled=v);AlarmStore.save(this@AlarmActivity,l);if(v)AlarmScheduler.set(this@AlarmActivity,a.copy(enabled=true))else AlarmScheduler.cancel(this@AlarmActivity,a.id);refresh()}})
             row.setOnLongClickListener{selecting=true;selected.clear();selected.add(a.id);refresh();true}
             row.setOnClickListener{if(selecting){if(selected.contains(a.id))selected.remove(a.id)else selected.add(a.id);refresh()}else{startActivity(Intent(this@AlarmActivity,AlarmEditorActivity::class.java).putExtra("alarm_id",a.id))}}
@@ -221,12 +221,9 @@ class AlarmEditorActivity:Activity(){
     private fun saveAlarm(){val n=name.text.toString().trim();if(n.isEmpty()){name.error="نام آلارم را وارد کنید";return}
         val ds=dayButtons.filterValues{it.isChecked}.keys.toSet();val h=hour.value;val m=minute.value
         val snd=if(mode=="app")sound.substringBeforeLast('.') else if(mode=="phone")"آهنگ گوشی" else "پیش‌فرض گوشی"
-        val summary="نام: "+n+"\nساعت: "+String.format(Locale.US,"%02d:%02d",h,m)+"\nتکرار: "+if(ds.isEmpty())"فقط یک‌بار" else ds.joinToString("، "){d->days.first{it.first==d}.second}+"\nصدا: "+snd+"\nبلندی: "+volume.progress+"٪\nافزایش تدریجی: ۶۰ ثانیه\nلرزش: "+if(vibrate.isChecked)"روشن" else "خاموش"
-        AlertDialog.Builder(this).setTitle("مرور و ثبت آلارم").setMessage(summary).setNegativeButton("ویرایش",null).setPositiveButton("تأیید و ذخیره"){_,_->
-            val all=AlarmStore.all(this);val id=if(editingId!=-1)editingId else (all.maxOfOrNull{it.id}?:0)+1;val a=AlarmItem(id,n,h,m,ds,mode,sound,uri,volume.progress,vibrate.isChecked)
-            if(editingId!=-1){AlarmScheduler.cancel(this,id);val ix=all.indexOfFirst{it.id==id};if(ix>=0)all[ix]=a else all.add(a)}else all.add(a)
-            AlarmStore.save(this,all);AlarmScheduler.set(this,a);stopPreview();finish()
-        }.show()}
+        val all=AlarmStore.all(this);val id=if(editingId!=-1)editingId else (all.maxOfOrNull{it.id}?:0)+1;val a=AlarmItem(id,n,h,m,ds,mode,sound,uri,volume.progress,vibrate.isChecked)
+        if(editingId!=-1){AlarmScheduler.cancel(this,id);val ix=all.indexOfFirst{it.id==id};if(ix>=0)all[ix]=a else all.add(a)}else all.add(a)
+        AlarmStore.save(this,all);AlarmScheduler.set(this,a);stopPreview();finish()}
     override fun onBackPressed(){stopPreview();super.onBackPressed()}
     override fun onDestroy(){stopPreview();super.onDestroy()}
 }
