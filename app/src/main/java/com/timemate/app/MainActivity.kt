@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.view.Gravity
@@ -18,7 +19,7 @@ class MainActivity : Activity() {
     private val muted = Color.rgb(126, 130, 136)
     private val accent = Color.rgb(83, 104, 126)
     private val labels = listOf("بیدارباش", "یادآورها", "یادآور دارو", "ساعت جهانی", "کرنومتر", "تنظیمات")
-    private val marks = listOf("◷", "✓", "✚", "◎", "◴", "⚙")
+    private val marks = listOf("⏰", "📝", "💊", "🌍", "⏱️", "⚙️")
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -50,15 +51,12 @@ class MainActivity : Activity() {
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
         }
         val logoPlate = FrameLayout(this).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = dp(17).toFloat()
-                setColor(Color.WHITE)
-                setStroke(dp(1), Color.rgb(241, 242, 244))
-            }
-            elevation = dp(7).toFloat()
+            background = layeredOutline(Color.rgb(174, 142, 78), Color.rgb(235, 220, 184), Color.rgb(110, 91, 58), 17)
+            elevation = dp(6).toFloat()
         }
         logoPlate.addView(ImageView(this).apply {
             setImageResource(R.drawable.timemate_launcher)
@@ -86,24 +84,25 @@ class MainActivity : Activity() {
         val clockCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = neumorphicCard()
-            elevation = dp(6).toFloat()
+            background = layeredOutline(Color.rgb(174, 142, 78), Color.rgb(235, 220, 184), Color.rgb(110, 91, 58), 21)
+            elevation = 0f
             setPadding(dp(8), dp(10), dp(8), dp(10))
         }
         clockCard.addView(TextClock(this).apply {
-            format12Hour = "hh:mm"
-            format24Hour = "HH:mm"
-            textSize = 43f
+            format12Hour = "hh:mm:ss"
+            format24Hour = "HH:mm:ss"
+            textSize = 37f
             gravity = Gravity.CENTER
             setTextColor(accent)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
             letterSpacing = 0.025f
         }, LinearLayout.LayoutParams(-1, -2))
         val date = TextView(this).apply {
             text = dateText()
-            textSize = 11f
+            textSize = 13f
             gravity = Gravity.CENTER
-            setTextColor(muted)
+            setTextColor(ink)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setPadding(dp(4), dp(7), dp(4), 0)
             setOnClickListener {
                 showJalaliDate = !showJalaliDate
@@ -163,8 +162,8 @@ class MainActivity : Activity() {
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    background = neumorphicCard()
-                    elevation = dp(5).toFloat()
+                    background = layeredOutline(Color.rgb(35, 36, 39), Color.rgb(112, 114, 118), Color.rgb(35, 36, 39), 21)
+                    elevation = 0f
                     setPadding(dp(7), dp(5), dp(7), dp(5))
                     isClickable = true
                     isFocusable = true
@@ -180,14 +179,14 @@ class MainActivity : Activity() {
                 }
                 card.addView(TextView(this).apply {
                     text = marks[i]
-                    textSize = 27f
+                    textSize = 35f
                     gravity = Gravity.CENTER
                     setTextColor(accent)
-                    typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                    typeface = Typeface.DEFAULT
                 }, LinearLayout.LayoutParams(-1, 0, 1.15f))
                 card.addView(TextView(this).apply {
                     text = labels[i]
-                    textSize = 13f
+                    textSize = 15.5f
                     setTextColor(ink)
                     gravity = Gravity.CENTER
                     typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -204,10 +203,28 @@ class MainActivity : Activity() {
         root.addView(lower, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
-    private fun neumorphicCard() = GradientDrawable().apply {
-        cornerRadius = dp(21).toFloat()
-        setColor(Color.rgb(255, 255, 255))
-        setStroke(dp(1), Color.rgb(242, 243, 245))
+    private fun layeredOutline(outer: Int, middle: Int, inner: Int, radius: Int): LayerDrawable {
+        val layers = arrayOf(
+            GradientDrawable().apply {
+                cornerRadius = dp(radius).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), outer)
+            },
+            GradientDrawable().apply {
+                cornerRadius = dp((radius - 3).coerceAtLeast(1)).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), middle)
+            },
+            GradientDrawable().apply {
+                cornerRadius = dp((radius - 6).coerceAtLeast(1)).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), inner)
+            }
+        )
+        return LayerDrawable(layers).apply {
+            setLayerInset(1, dp(3), dp(3), dp(3), dp(3))
+            setLayerInset(2, dp(6), dp(6), dp(6), dp(6))
+        }
     }
 
     private fun dateText(): String {
@@ -220,7 +237,7 @@ class MainActivity : Activity() {
         val weekday = weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]
         if (!showJalaliDate) {
             val names = arrayOf("ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر")
-            return "$weekday، $gd ${names[gm - 1]} $gy  ·  لمس برای شمسی"
+            return "$weekday، $gd ${names[gm - 1]} $gy "
         }
         val gdm = intArrayOf(0, 31, if (isLeap(gy)) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
         val gy2 = if (gm > 2) gy + 1 else gy
@@ -233,7 +250,7 @@ class MainActivity : Activity() {
         if (days > 365) { jy += (days - 1) / 365; days = (days - 1) % 365 }
         val jm = if (days < 186) 1 + days / 31 else 7 + (days - 186) / 30
         val jd = 1 + if (days < 186) days % 31 else (days - 186) % 30
-        return "$weekday، $jd ${jalaliMonths[jm - 1]} $jy  ·  لمس برای میلادی"
+        return "$weekday، $jd ${jalaliMonths[jm - 1]} $jy "
     }
 
     private fun isLeap(year: Int): Boolean =
