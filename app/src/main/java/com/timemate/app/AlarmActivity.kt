@@ -196,7 +196,17 @@ class AlarmEditorActivity:Activity(){
     }.setNegativeButton("بستن",null).show()}
     private fun appSounds(){val files=try{assets.list("alarm_sounds")?.filter{it.contains(".")}?: emptyList()}catch(_:Exception){emptyList()}
         if(files.isEmpty()){Toast.makeText(this,"فایل صوتی برنامه پیدا نشد.",Toast.LENGTH_LONG).show();return}
-        AlertDialog.Builder(this).setTitle("آهنگ‌های TimeMate").setItems(files.map{it.substringBeforeLast('.')}.toTypedArray()){_,n->mode="app";sound=files[n];uri="";preview()}.setNegativeButton("بستن",null).show()}
+        val panel=LinearLayout(this).apply{orientation=1;setPadding(dp(16),dp(8),dp(16),dp(8))}
+        val dialog=AlertDialog.Builder(this).setTitle("آهنگ‌های TimeMate").setView(ScrollView(this).apply{addView(panel)}).setNegativeButton("بستن",null).create()
+        files.forEach{file->
+            val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(5),0,dp(5))}
+            row.addView(TextView(this).apply{text=file.substringBeforeLast('.');textSize=15f;setTextColor(ink);gravity=Gravity.CENTER_VERTICAL},LinearLayout.LayoutParams(0,dp(48),1f))
+            row.addView(Button(this).apply{text="▶";isAllCaps=false;minWidth=dp(48);setOnClickListener{mode="app";sound=file;uri="";preview()}},LinearLayout.LayoutParams(dp(56),dp(44)))
+            row.addView(Button(this).apply{text=if(mode=="app"&&sound==file)"✓ انتخاب‌شده" else "انتخاب";isAllCaps=false;setOnClickListener{stopPreview();mode="app";sound=file;uri="";dialog.dismiss();Toast.makeText(this@AlarmEditorActivity,"آهنگ انتخاب شد",Toast.LENGTH_SHORT).show()}},LinearLayout.LayoutParams(dp(100),dp(44)).apply{marginStart=dp(6)})
+            panel.addView(row)
+            panel.addView(View(this).apply{setBackgroundColor(Color.rgb(225,220,210))},LinearLayout.LayoutParams(-1,dp(1)))
+        }
+        dialog.show()}
     override fun onActivityResult(r:Int,c:Int,d:Intent?){super.onActivityResult(r,c,d);if(r==71&&c==RESULT_OK){val u=d?.data?:return;try{contentResolver.takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};mode="phone";uri=u.toString();sound=""}}
     private fun preview(){stopPreview();try{player=MediaPlayer();when(mode){"phone"->player!!.setDataSource(this,Uri.parse(uri));"app"->{val f=File(cacheDir,"tm_preview");assets.open("alarm_sounds/"+sound).use{input->f.outputStream().use{input.copyTo(it)}};player!!.setDataSource(f.absolutePath)};else->player!!.setDataSource(this,RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))}
         player!!.setVolume(volume.progress/100f,volume.progress/100f);player!!.isLooping=false;player!!.setOnPreparedListener{it.start()};player!!.prepareAsync()
