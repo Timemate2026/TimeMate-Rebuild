@@ -70,7 +70,7 @@ class AlarmAudioService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, "timemate_alarm")
-            .setSmallIcon(R.drawable.ic_alarm_notification)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("TimeMate • بیدارباش")
             .setContentText(label)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
