@@ -41,6 +41,7 @@ class RingingAlarmActivity : Activity() {
         root.addView(Button(this).apply {
             text="😴  تعویق " + (alarmIntent?.getIntExtra(AlarmScheduler.EXTRA_SNOOZE,5) ?: 5) + " دقیقه"; isAllCaps=false; textSize=18f
             background=GradientDrawable().apply { cornerRadius=28f; setColor(gold) }; setTextColor(Color.WHITE)
+            ObjectAnimator.ofPropertyValuesHolder(this, PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.035f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.035f, 1f)).apply { duration=1100; repeatCount=ObjectAnimator.INFINITE; repeatMode=ObjectAnimator.RESTART; start() }
             setOnClickListener {
                 AlarmScheduler.scheduleSnooze(this@RingingAlarmActivity, alarmIntent ?: Intent(), alarmIntent?.getIntExtra(AlarmScheduler.EXTRA_SNOOZE,5) ?: 5)
                 stopAudio(); finish()
