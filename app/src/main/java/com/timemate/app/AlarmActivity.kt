@@ -114,16 +114,22 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
-    // The centered editable value is 50dp; the surrounding wheel values remain compact.
+    // Draw the active center value independently so it stays 50dp while the wheel moves.
     private val selectedSizeDp = 50f
     private val wheelSizeDp = 20f
     private val selectedTypeface = Typeface.create("sans-serif",Typeface.BOLD)
     private val wheelTypeface = Typeface.create("sans-serif",Typeface.NORMAL)
     private val numberColor = Color.rgb(48,50,54)
+    private val selectedPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textSize=selectedSizeDp*resources.displayMetrics.density
+        typeface=selectedTypeface
+        color=numberColor
+        textAlign=android.graphics.Paint.Align.CENTER
+    }
 
     init {
-        // NumberPicker refreshes its input view while scrolling. Reapply the selected
-        // value style after every value change and once the wheel becomes idle.
+        // Keep the native input text available for NumberPicker behavior/accessibility,
+        // but draw its visible centered value ourselves during both idle and scrolling.
         setOnValueChangedListener { _, _, _ -> refreshAfterWheelUpdate() }
         setOnScrollListener { _, state ->
             if(state==OnScrollListener.SCROLL_STATE_IDLE) refreshAfterWheelUpdate()
@@ -143,14 +149,12 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
     }
 
     private fun applySelectedTextStyle(){
-        // NumberPicker's EditText is the centered, currently selected value.
-        // Keep the other wheel labels small; never apply the large size to all children.
         for(i in 0 until childCount){
             val child=getChildAt(i)
             if(child is EditText){
                 child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,selectedSizeDp)
                 child.typeface=selectedTypeface
-                child.setTextColor(numberColor)
+                child.setTextColor(Color.TRANSPARENT)
                 child.includeFontPadding=false
                 child.gravity=Gravity.CENTER
             }
@@ -180,6 +184,12 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
     override fun dispatchDraw(canvas:android.graphics.Canvas){
         applySelectedTextStyle()
         super.dispatchDraw(canvas)
+        // NumberPicker updates value as each item crosses the center. Drawing this
+        // value last guarantees the newly centered number is always 50dp and bold.
+        val shown=getFormatter()?.format(value) ?: String.format(Locale.US,"%02d",value)
+        val metrics=selectedPaint.fontMetrics
+        val baseline=height/2f-(metrics.ascent+metrics.descent)/2f
+        canvas.drawText(shown,width/2f,baseline,selectedPaint)
     }
 
     override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
