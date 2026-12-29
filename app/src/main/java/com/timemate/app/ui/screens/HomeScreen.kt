@@ -144,8 +144,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             userScrollEnabled = false,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(422.dp)
-                .padding(bottom = 10.dp)
+                .height(460.dp)
+                .padding(bottom = 38.dp)
         ) {
             items(items) { item ->
                 HomeMenuCard(
