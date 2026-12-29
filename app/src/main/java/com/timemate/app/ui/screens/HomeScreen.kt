@@ -155,8 +155,8 @@ private fun HomeMenuCard(
             .clip(outerShape)
             .background(Color.White)
             .border(2.dp, Color(0xFF171717), outerShape)
-            .clickable(onClick = onClick)
             .padding(5.dp)
+            .clickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
