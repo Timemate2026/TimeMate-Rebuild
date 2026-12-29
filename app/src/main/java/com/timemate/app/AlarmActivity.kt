@@ -114,32 +114,35 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
-    private val accessibleSizeDp = 72f
-    private val accessibleTypeface = Typeface.create("sans-serif",Typeface.BOLD)
-    private val accessibleColor = Color.rgb(48,50,54)
+    // Only the selected value is enlarged. The surrounding wheel values stay compact.
+    private val selectedSizeDp = 58f
+    private val wheelSizeDp = 20f
+    private val selectedTypeface = Typeface.create("sans-serif",Typeface.BOLD)
+    private val wheelTypeface = Typeface.create("sans-serif",Typeface.NORMAL)
+    private val numberColor = Color.rgb(48,50,54)
 
     init {
-        post { applyChildTextStyle() }
+        post { applySelectedTextStyle() }
     }
 
-    private fun applyChildTextStyle(){
-        // Keep this independent from hidden-field reflection: a reflection failure
-        // must never prevent the editable number TextView from receiving its style.
+    private fun applySelectedTextStyle(){
+        // NumberPicker's editable child is the currently selected value.
+        // Do not enlarge every TextView: the neighboring wheel values must remain small.
         for(i in 0 until childCount){
             val child=getChildAt(i)
-            if(child is TextView){
-                child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,accessibleSizeDp)
-                child.typeface=accessibleTypeface
-                child.setTextColor(accessibleColor)
+            if(child is EditText){
+                child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,selectedSizeDp)
+                child.typeface=selectedTypeface
+                child.setTextColor(numberColor)
                 child.includeFontPadding=false
+                child.gravity=Gravity.CENTER
             }
         }
     }
 
     private fun applyWheelPaintStyle(){
-        val size=accessibleSizeDp*resources.displayMetrics.density
-        // Android versions may restrict access to either private field. Handle
-        // each field separately so one unavailable field cannot cancel the other.
+        val size=wheelSizeDp*resources.displayMetrics.density
+        // The selector wheel draws the non-selected values; keep it deliberately smaller.
         try{
             NumberPicker::class.java.getDeclaredField("mTextSize").apply{isAccessible=true}.setFloat(this,size)
         }catch(_:Exception){}
@@ -147,26 +150,25 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
             val paint=NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
                 .apply{isAccessible=true}.get(this) as android.graphics.Paint
             paint.textSize=size
-            paint.typeface=accessibleTypeface
-            paint.color=accessibleColor
-            paint.isFakeBoldText=true
+            paint.typeface=wheelTypeface
+            paint.color=numberColor
+            paint.isFakeBoldText=false
         }catch(_:Exception){}
     }
 
     override fun onDraw(canvas:android.graphics.Canvas){
         applyWheelPaintStyle()
-        applyChildTextStyle()
         super.onDraw(canvas)
     }
 
     override fun dispatchDraw(canvas:android.graphics.Canvas){
-        applyChildTextStyle()
+        applySelectedTextStyle()
         super.dispatchDraw(canvas)
     }
 
     override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
         super.onSizeChanged(w,h,oldw,oldh)
-        post { applyChildTextStyle(); invalidate() }
+        post { applySelectedTextStyle(); invalidate() }
     }
 }
 class AlarmActivity:Activity(){
