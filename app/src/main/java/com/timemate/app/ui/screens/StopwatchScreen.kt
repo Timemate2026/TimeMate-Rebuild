@@ -219,31 +219,58 @@ private fun CountdownWheel(label: String, value: Int, maxValue: Int, accent: Col
         AndroidView(
             factory = { context ->
                 android.widget.NumberPicker(context).apply {
-                    setMinValue(0); setMaxValue(maxValue); wrapSelectorWheel = true
+                    setMinValue(0)
+                    setMaxValue(maxValue)
+                    wrapSelectorWheel = true
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                     setOnValueChangedListener { _, _, next -> onValue(next) }
-                    try {
-                        val divider = android.widget.NumberPicker::class.java.getDeclaredField("mSelectionDivider")
-                        divider.isAccessible = true
-                        divider.set(this, android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-                    } catch (_: Exception) {}
+                    applyLargeWheelNumberStyle()
                 }
             },
             update = { picker ->
-                picker.setMaxValue(maxValue)
+                if (picker.maxValue != maxValue) picker.setMaxValue(maxValue)
                 if (picker.value != value) picker.setValue(value)
                 picker.setOnValueChangedListener { _, _, next -> onValue(next) }
-                for (i in 0 until picker.childCount) {
-                    val child = picker.getChildAt(i)
-                    if (child is android.widget.EditText) {
-                        child.setTextColor(android.graphics.Color.rgb(25, 165, 139))
-                        child.textSize = 27f
-                        child.typeface = android.graphics.Typeface.DEFAULT_BOLD
-                        child.gravity = android.view.Gravity.CENTER
-                    }
-                }
+                picker.applyLargeWheelNumberStyle()
             },
             modifier = Modifier.width(82.dp).height(104.dp)
         )
     }
+}
+
+private fun android.widget.NumberPicker.applyLargeWheelNumberStyle() {
+    val largeSizePx = android.util.TypedValue.applyDimension(
+        android.util.TypedValue.COMPLEX_UNIT_SP,
+        27f,
+        resources.displayMetrics
+    )
+    // The centered value is an EditText; the values above and below it are
+    // drawn separately with NumberPicker's selector-wheel Paint.
+    try {
+        val wheelPaintField = android.widget.NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
+        wheelPaintField.isAccessible = true
+        (wheelPaintField.get(this) as? android.graphics.Paint)?.apply {
+            textSize = largeSizePx
+            color = android.graphics.Color.rgb(25, 165, 139)
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        }
+    } catch (_: Exception) { }
+
+    try {
+        val divider = android.widget.NumberPicker::class.java.getDeclaredField("mSelectionDivider")
+        divider.isAccessible = true
+        divider.set(this, android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+    } catch (_: Exception) { }
+
+    for (i in 0 until childCount) {
+        val child = getChildAt(i)
+        if (child is android.widget.EditText) {
+            child.setTextColor(android.graphics.Color.rgb(25, 165, 139))
+            child.textSize = 27f
+            child.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            child.gravity = android.view.Gravity.CENTER
+            child.isCursorVisible = false
+        }
+    }
+    invalidate()
 }
