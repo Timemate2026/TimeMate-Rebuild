@@ -55,6 +55,8 @@ fun AlarmScreen(onBack: () -> Unit) {
     var alarms by remember { mutableStateOf(emptyList<Alarm>()) }
     var editorOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Alarm?>(null) }
+    var draftTone by remember { mutableStateOf("default") }
+    var draftToneTitle by remember { mutableStateOf("صدای پیش‌فرض") }
     var musicPickerOpen by remember { mutableStateOf(false) }
     var managingMusic by remember { mutableStateOf(false) }
     var selectedForDelete by remember { mutableStateOf(setOf<String>()) }
@@ -106,7 +108,7 @@ fun AlarmScreen(onBack: () -> Unit) {
         containerColor = BackgroundLight,
         floatingActionButton = {
             androidx.compose.material3.FloatingActionButton(
-                onClick = { editing = null; editorOpen = true },
+                onClick = { editing = null; draftTone = "default"; draftToneTitle = "صدای پیش‌فرض"; editorOpen = true },
                 shape = CircleShape, containerColor = Ink, contentColor = Color.White,
                 modifier = Modifier.size(68.dp)
             ) { Icon(Icons.Rounded.Add, contentDescription = "افزودن آلارم", modifier = Modifier.size(34.dp)) }
@@ -165,7 +167,7 @@ fun AlarmScreen(onBack: () -> Unit) {
                                 alarms = alarms.map { if (it.id == alarm.id) it.copy(isEnabled = !it.isEnabled) else it }
                                 persist(alarms)
                             },
-                            onEdit = { editing = alarm; editorOpen = true },
+                            onEdit = { editing = alarm; draftTone = alarm.tone; draftToneTitle = alarm.toneTitle; editorOpen = true },
                             onDelete = {
                                 alarms = alarms.filterNot { it.id == alarm.id }; persist(alarms)
                             }
@@ -180,6 +182,8 @@ fun AlarmScreen(onBack: () -> Unit) {
         AlarmEditor(
             initial = editing,
             onCancel = { editorOpen = false; editing = null },
+            selectedTone = draftTone,
+            selectedToneTitle = draftToneTitle,
             onChooseTone = { musicPickerOpen = true },
             onSave = { item ->
                 alarms = if (alarms.any { it.id == item.id }) alarms.map { if (it.id == item.id) item else it } else alarms + item
@@ -191,11 +195,11 @@ fun AlarmScreen(onBack: () -> Unit) {
 
     if (musicPickerOpen) {
         MusicPicker(
-            currentTone = editing?.tone ?: "default",
-            currentTitle = editing?.toneTitle ?: "صدای پیش‌فرض",
+            currentTone = draftTone,
+            currentTitle = draftToneTitle,
             onClose = { musicPickerOpen = false },
             onSelect = { tone, title ->
-                editing = (editing ?: Alarm(hour = 7, minute = 0)).copy(tone = tone, toneTitle = title)
+                draftTone = tone; draftToneTitle = title
                 musicPickerOpen = false
             }
         )
@@ -238,7 +242,7 @@ private fun AlarmLuxuryCard(alarm: Alarm, onToggle: () -> Unit, onEdit: () -> Un
 }
 
 @Composable
-private fun AlarmEditor(initial: Alarm?, onCancel: () -> Unit, onChooseTone: () -> Unit, onSave: (Alarm) -> Unit) {
+private fun AlarmEditor(initial: Alarm?, selectedTone: String, selectedToneTitle: String, onCancel: () -> Unit, onChooseTone: () -> Unit, onSave: (Alarm) -> Unit) {
     var label by remember(initial?.id) { mutableStateOf(initial?.label ?: "هشدار") }
     var hour by remember(initial?.id) { mutableIntStateOf(initial?.hour ?: 7) }
     var minute by remember(initial?.id) { mutableIntStateOf(initial?.minute ?: 0) }
@@ -246,9 +250,7 @@ private fun AlarmEditor(initial: Alarm?, onCancel: () -> Unit, onChooseTone: () 
     var volume by remember(initial?.id) { mutableFloatStateOf((initial?.volume ?: 80).toFloat()) }
     var fade by remember(initial?.id) { mutableStateOf(initial?.fadeIn ?: true) }
     var vibrate by remember(initial?.id) { mutableStateOf(initial?.vibrate ?: true) }
-    var tone by remember(initial?.id) { mutableStateOf(initial?.tone ?: "default") }
-    var toneTitle by remember(initial?.id) { mutableStateOf(initial?.toneTitle ?: "صدای پیش‌فرض") }
-    Dialog(onDismissRequest = onCancel) {
+        Dialog(onDismissRequest = onCancel) {
         Surface(Modifier.fillMaxWidth().heightIn(max = 690.dp), shape = RoundedCornerShape(26.dp), color = Color(0xFFFCFCFD), border = BorderStroke(1.dp, Gold)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -294,7 +296,7 @@ private fun AlarmEditor(initial: Alarm?, onCancel: () -> Unit, onChooseTone: () 
                     Icon(Icons.Rounded.MusicNote, null, tint = Gold)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(toneTitle, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(selectedToneTitle, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Text("پیش‌فرض، آهنگ‌های برنامه یا حافظه گوشی", color = Muted, fontSize = 10.sp)
                     }
                     Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
@@ -324,7 +326,7 @@ private fun AlarmEditor(initial: Alarm?, onCancel: () -> Unit, onChooseTone: () 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp), border = BorderStroke(1.dp, Ink)) { Text("انصراف", color = Ink) }
                     Button(onClick = {
-                        onSave(Alarm(id = initial?.id ?: System.currentTimeMillis(), hour = hour, minute = minute, days = days, isEnabled = true, label = label.ifBlank { "هشدار" }, tone = tone, toneTitle = toneTitle, volume = volume.toInt(), fadeIn = fade, vibrate = vibrate))
+                        onSave(Alarm(id = initial?.id ?: System.currentTimeMillis(), hour = hour, minute = minute, days = days, isEnabled = true, label = label.ifBlank { "هشدار" }, tone = selectedTone, toneTitle = selectedToneTitle, volume = volume.toInt(), fadeIn = fade, vibrate = vibrate))
                     }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("ثبت آلارم", color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             }
