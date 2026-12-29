@@ -114,32 +114,30 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
-    // All three native wheel values use the same readable 45dp size.
+    // Native NumberPicker rendering only: no custom Canvas text or overlay.
     private val numberSizeDp = 45f
-    private val selectedTypeface = Typeface.create("sans-serif",Typeface.BOLD)
-    private val wheelTypeface = Typeface.create("sans-serif",Typeface.NORMAL)
     private val numberColor = Color.rgb(48,50,54)
+    private val wheelTypeface = Typeface.create("sans-serif",Typeface.NORMAL)
+    private val selectedTypeface = Typeface.create("sans-serif",Typeface.BOLD)
 
     init {
-        setOnValueChangedListener { _, _, _ -> refreshAfterWheelUpdate() }
+        setOnValueChangedListener { _, _, _ -> scheduleNativeTextStyle() }
         setOnScrollListener { _, state ->
-            if(state==OnScrollListener.SCROLL_STATE_IDLE) refreshAfterWheelUpdate()
+            if(state==OnScrollListener.SCROLL_STATE_IDLE) scheduleNativeTextStyle()
         }
-        post { applyTextStyles() }
+        post { applyNativeTextStyle() }
     }
 
-    private fun refreshAfterWheelUpdate(){
+    private fun scheduleNativeTextStyle(){
         post {
-            applyTextStyles()
-            invalidate()
-            postDelayed({
-                applyTextStyles()
-                invalidate()
-            },80)
+            applyNativeTextStyle()
+            postDelayed({ applyNativeTextStyle() },100)
         }
     }
 
-    private fun applyTextStyles(){
+    private fun applyNativeTextStyle(){
+        val px=numberSizeDp*resources.displayMetrics.density
+        // The centered value is the NumberPicker's own EditText child.
         for(i in 0 until childCount){
             val child=getChildAt(i)
             if(child is EditText){
@@ -150,28 +148,30 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
                 child.gravity=Gravity.CENTER
             }
         }
-        val size=numberSizeDp*resources.displayMetrics.density
+        // The values above and below are drawn by NumberPicker's native wheel paint.
         try{
-            NumberPicker::class.java.getDeclaredField("mTextSize").apply{isAccessible=true}.setFloat(this,size)
+            NumberPicker::class.java.getDeclaredField("mTextSize")
+                .apply{isAccessible=true}.setFloat(this,px)
         }catch(_:Exception){}
         try{
             val paint=NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
                 .apply{isAccessible=true}.get(this) as android.graphics.Paint
-            paint.textSize=size
+            paint.textSize=px
             paint.typeface=wheelTypeface
             paint.color=numberColor
             paint.isFakeBoldText=false
         }catch(_:Exception){}
+        invalidate()
     }
 
-    override fun onDraw(canvas:android.graphics.Canvas){
-        applyTextStyles()
-        super.onDraw(canvas)
+    override fun onLayout(changed:Boolean,left:Int,top:Int,right:Int,bottom:Int){
+        super.onLayout(changed,left,top,right,bottom)
+        if(changed) post { applyNativeTextStyle() }
     }
 
     override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
         super.onSizeChanged(w,h,oldw,oldh)
-        post { applyTextStyles(); invalidate() }
+        post { applyNativeTextStyle() }
     }
 }
 class AlarmActivity:Activity(){
@@ -285,7 +285,7 @@ class AlarmEditorActivity:Activity(){
     }catch(_:Exception){Toast.makeText(this,"پخش این صدا ممکن نشد.",Toast.LENGTH_SHORT).show()}}
     private fun stopPreview(){try{player?.stop()}catch(_:Exception){};player?.release();player=null}
     private fun loadExisting(){val a=AlarmStore.get(this,editingId)?:return;name.setText(a.name);hour.value=a.hour;minute.value=a.minute;mode=a.mode;sound=a.sound;uri=a.uri;volume.progress=a.volume;volText.text=a.volume.toString()+"٪";vibrate.isChecked=a.vibrate;dayButtons.forEach{(d,b)->b.isChecked=a.days.contains(d);b.text=days.first{it.first==d}.second;b.background=dayBg(b.isChecked);b.setTextColor(if(b.isChecked)-1 else ink)}}
-    private fun saveAlarm(){val n=name.text.toString().trim();if(n.isEmpty()){name.error="نام آلارم را وارد کنید";return}
+    private fun saveAlarm(){val n=name.text.toString().trim().ifEmpty{"هشدار"}
         val ds=dayButtons.filterValues{it.isChecked}.keys.toSet();val h=hour.value;val m=minute.value
         val snd=if(mode=="app")sound.substringBeforeLast('.') else if(mode=="phone")"آهنگ گوشی" else "پیش‌فرض گوشی"
         val all=AlarmStore.all(this);val id=if(editingId!=-1)editingId else (all.maxOfOrNull{it.id}?:0)+1;val a=AlarmItem(id,n,h,m,ds,mode,sound,uri,volume.progress,vibrate.isChecked)
