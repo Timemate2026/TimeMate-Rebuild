@@ -30,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -118,14 +119,14 @@ fun AlarmScreen(onBack: () -> Unit) {
             Modifier.fillMaxSize().background(BackgroundLight).padding(padding)
                 .padding(horizontal = 22.dp)
         ) {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(34.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val transition = rememberInfiniteTransition(label = "alarmBell")
                 val tilt by transition.animateFloat(
                     initialValue = -9f, targetValue = 9f,
                     animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "bellTilt"
                 )
-                Text("⏰", fontSize = 31.sp, modifier = Modifier.scale(1f))
+                Text("⏰", fontSize = 31.sp, modifier = Modifier.rotate(tilt))
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("بیدارباش", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
