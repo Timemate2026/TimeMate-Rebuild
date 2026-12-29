@@ -4,6 +4,12 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -109,16 +116,23 @@ fun StopwatchScreen(onBack: () -> Unit) {
     ) {
         Spacer(Modifier.height(76.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val iconMotion = rememberInfiniteTransition(label = "stopwatch_header_icon")
+            val iconAngle by iconMotion.animateFloat(
+                initialValue = -9f,
+                targetValue = 9f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(850, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "stopwatch_icon_angle"
+            )
             Box(
-                Modifier.size(42.dp).background(LuxeWhite, CircleShape)
-                    .border(1.dp, LuxeGold.copy(alpha = .7f), CircleShape),
+                Modifier.size(48.dp).background(LuxeWhite, CircleShape)
+                    .border(1.5.dp, LuxeGold.copy(alpha = .8f), CircleShape),
                 contentAlignment = Alignment.Center
-            ) { Text("⏱", fontSize = 25.sp) }
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) {
-                Text("TimeMate", color = LuxeNavy, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Text("زمان‌سنج", color = LuxeMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
+            ) { Text("⏱️", fontSize = 27.sp, modifier = Modifier.rotate(iconAngle)) }
+            Spacer(Modifier.width(12.dp))
+            Text("زمان‌سنج", color = LuxeNavy, fontSize = 23.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             IconButton(onClick = onBack) {
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "بازگشت", tint = LuxeNavy)
             }
@@ -170,19 +184,19 @@ fun StopwatchScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.weight(1f))
         if (!countdownMode) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 LuxeAction("بازنشانی", Icons.Rounded.Refresh, LuxeWhite, LuxeNavy, Modifier.weight(1f)) {
                     running = false
                     elapsedMs = 0L
                 }
-                LuxeAction(if (running) "توقف" else if (elapsedMs > 0L) "ادامه" else "شروع",
+                LuxeAction(
+                    if (running) "توقف" else if (elapsedMs > 0L) "ادامه" else "شروع",
                     if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    Brush.horizontalGradient(listOf(LuxeBlue, Color(0xFF0756C5))), Color.White, Modifier.weight(1.25f)) {
+                    Brush.horizontalGradient(listOf(LuxeBlue, Color(0xFF0756C5))),
+                    Color.White,
+                    Modifier.weight(1f)
+                ) {
                     running = !running
-                }
-                LuxeAction("پایان", Icons.Rounded.Stop, LuxeWhite, LuxeNavy, Modifier.weight(.85f)) {
-                    running = false
-                    elapsedMs = 0L
                 }
             }
         } else {
@@ -283,8 +297,16 @@ private fun StopwatchFace(elapsedMs: Long, running: Boolean, digital: String) {
                 drawCircle(LuxeGold, 8.dp.toPx(), c)
                 drawCircle(LuxeGoldLight, 3.dp.toPx(), c)
             }
-            Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (running) "در حال شمارش" else "کرنومتر", color = LuxeMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    if (running) "در حال شمارش" else "کرنومتر",
+                    color = LuxeNavy,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.background(Color.White.copy(alpha = .92f), RoundedCornerShape(14.dp))
+                        .border(1.dp, LuxeGold.copy(alpha = .45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 13.dp, vertical = 5.dp)
+                )
             }
         }
         Column(
@@ -444,8 +466,9 @@ private fun LuxeAction(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    LuxeActionContent(label, icon, modifier, onClick) {
-        Box(Modifier.fillMaxSize().background(background, RoundedCornerShape(20.dp)))
+    LuxeActionContent(label, icon, foreground, modifier, onClick) {
+        Box(Modifier.fillMaxSize().background(background, RoundedCornerShape(20.dp))
+            .border(1.dp, LuxeNavy.copy(alpha = .12f), RoundedCornerShape(20.dp)))
     }
 }
 
@@ -458,7 +481,7 @@ private fun LuxeAction(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    LuxeActionContent(label, icon, modifier, onClick) {
+    LuxeActionContent(label, icon, foreground, modifier, onClick) {
         Box(Modifier.fillMaxSize().background(background, RoundedCornerShape(20.dp)))
     }
 }
@@ -467,6 +490,7 @@ private fun LuxeAction(
 private fun LuxeActionContent(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    foreground: Color,
     modifier: Modifier,
     onClick: () -> Unit,
     backgroundContent: @Composable BoxScope.() -> Unit
@@ -474,9 +498,9 @@ private fun LuxeActionContent(
     Box(modifier.height(62.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         backgroundContent()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(label, color = foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
     }
 }
