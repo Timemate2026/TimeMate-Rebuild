@@ -126,11 +126,9 @@ fun StopwatchScreen(onBack: () -> Unit) {
                 ),
                 label = "stopwatch_icon_angle"
             )
-            Box(
-                Modifier.size(48.dp).background(LuxeWhite, CircleShape)
-                    .border(1.5.dp, LuxeGold.copy(alpha = .8f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Text("⏱️", fontSize = 27.sp, modifier = Modifier.rotate(iconAngle)) }
+            Box(contentAlignment = Alignment.Center) {
+                Text("⏱️", fontSize = 27.sp, modifier = Modifier.rotate(iconAngle))
+            }
             Spacer(Modifier.width(12.dp))
             Text("زمان‌سنج", color = LuxeNavy, fontSize = 23.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             IconButton(onClick = onBack) {
@@ -159,7 +157,15 @@ fun StopwatchScreen(onBack: () -> Unit) {
         if (!countdownMode) {
             StopwatchFace(elapsedMs = elapsedMs, running = running, digital = digital)
             Spacer(Modifier.height(12.dp))
-            Text("عقربه ثانیه‌شمار با دقت پیوسته حرکت می‌کند", color = LuxeMuted, fontSize = 11.sp)
+            Text(
+                if (running) "در حال شمارش" else "کرنومتر",
+                color = LuxeNavy,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.background(Color.White.copy(alpha = .92f), RoundedCornerShape(14.dp))
+                    .border(1.dp, LuxeGold.copy(alpha = .45f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 13.dp, vertical = 5.dp)
+            )
         } else if (!countdownStarted) {
             CountdownSetup(countdownMs = countdownMs, onChange = {
                 countdownMs = it.coerceIn(0L, 86_399_000L)
@@ -297,25 +303,14 @@ private fun StopwatchFace(elapsedMs: Long, running: Boolean, digital: String) {
                 drawCircle(LuxeGold, 8.dp.toPx(), c)
                 drawCircle(LuxeGoldLight, 3.dp.toPx(), c)
             }
-            Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    if (running) "در حال شمارش" else "کرنومتر",
-                    color = LuxeNavy,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.background(Color.White.copy(alpha = .92f), RoundedCornerShape(14.dp))
-                        .border(1.dp, LuxeGold.copy(alpha = .45f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 13.dp, vertical = 5.dp)
-                )
-            }
-        }
+remove old title from dial        }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = 0.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(310.dp))
             Text(digital, color = LuxeNavy, fontSize = 40.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-            Text("دقیقه  :  ثانیه  :  صدم ثانیه", color = LuxeMuted, fontSize = 11.sp)
+            Text("صدم ثانیه  :  ثانیه  :  دقیقه", color = LuxeMuted, fontSize = 11.sp)
         }
     }
 }
@@ -344,8 +339,6 @@ private fun CountdownSetup(countdownMs: Long, onChange: (Long) -> Unit) {
                 onChange(countdownMs / 60_000L * 60_000L + v * 1_000L)
             }
         }
-        Spacer(Modifier.height(5.dp))
-        Text("برای تنظیم، اعداد را به بالا یا پایین اسکرول کن", color = LuxeMuted, fontSize = 10.sp)
     }
 }
 
@@ -414,47 +407,16 @@ private fun CountdownWheel(label: String, value: Int, maxValue: Int, onValue: (I
                     wrapSelectorWheel = true
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                     setOnValueChangedListener { _, _, next -> onValue(next) }
-                    applyLuxeWheelStyle()
                 }
             },
             update = { picker ->
                 if (picker.maxValue != maxValue) picker.setMaxValue(maxValue)
                 if (picker.value != value) picker.setValue(value)
                 picker.setOnValueChangedListener { _, _, next -> onValue(next) }
-                picker.applyLuxeWheelStyle()
             },
             modifier = Modifier.width(82.dp).height(104.dp)
         )
     }
-}
-
-private fun android.widget.NumberPicker.applyLuxeWheelStyle() {
-    val px = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 27f, resources.displayMetrics)
-    try {
-        val field = android.widget.NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
-        field.isAccessible = true
-        (field.get(this) as? android.graphics.Paint)?.apply {
-            textSize = px
-            color = android.graphics.Color.rgb(16, 43, 89)
-            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-        }
-    } catch (_: Exception) { }
-    try {
-        val field = android.widget.NumberPicker::class.java.getDeclaredField("mSelectionDivider")
-        field.isAccessible = true
-        field.set(this, android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-    } catch (_: Exception) { }
-    for (i in 0 until childCount) {
-        val child = getChildAt(i)
-        if (child is android.widget.EditText) {
-            child.setTextColor(android.graphics.Color.rgb(8, 121, 232))
-            child.textSize = 27f
-            child.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            child.gravity = android.view.Gravity.CENTER
-            child.isCursorVisible = false
-        }
-    }
-    invalidate()
 }
 
 @Composable
