@@ -303,7 +303,7 @@ private fun StopwatchFace(elapsedMs: Long, running: Boolean, digital: String) {
                 drawCircle(LuxeGold, 8.dp.toPx(), c)
                 drawCircle(LuxeGoldLight, 3.dp.toPx(), c)
             }
-remove old title from dial        }
+}
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = 0.dp),
             horizontalAlignment = Alignment.CenterHorizontally
