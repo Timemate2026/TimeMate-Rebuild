@@ -71,57 +71,45 @@ class RingingAlarmActivity : Activity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(26), dp(28), dp(26), dp(20))
+            setPadding(dp(26), dp(76), dp(26), dp(12))
         }
 
-        val heading = TextView(this).apply {
-            text = "بیدارباش  ⏰"
-            textSize = 25f
-            setTextColor(goldBright)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        val headingRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            letterSpacing = .015f
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
-        content.addView(heading, LinearLayout.LayoutParams(-1, dp(48)))
-        animateFloat(heading, "translationY", -dp(4).toFloat(), dp(4).toFloat(), 900)
-
-        val sub = TextView(this).apply {
-            text = "وقت شروع یک روز تازه است"
-            textSize = 13f
-            setTextColor(Color.rgb(157, 157, 166))
+        val clockEmoji = TextView(this).apply {
+            text = "⏰"
+            textSize = 30f
             gravity = Gravity.CENTER
         }
-        content.addView(sub, LinearLayout.LayoutParams(-1, dp(28)))
-
-        val clock = TextView(this).apply {
-            val now = java.util.Calendar.getInstance()
-            text = String.format(Locale.US, "%02d:%02d", now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE))
-            textSize = 59f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            letterSpacing = .035f
-            gravity = Gravity.CENTER
-        }
-        content.addView(clock, LinearLayout.LayoutParams(-1, dp(86)).apply { topMargin = dp(18) })
-
-        val date = TextView(this).apply {
-            text = SimpleDateFormat("EEEE، d MMMM", Locale("fa", "IR")).format(Date())
-            textSize = 13f
-            setTextColor(Color.rgb(166, 166, 174))
-            gravity = Gravity.CENTER
-        }
-        content.addView(date, LinearLayout.LayoutParams(-1, dp(28)))
+        headingRow.addView(clockEmoji, LinearLayout.LayoutParams(dp(48), dp(48)))
+        animateFloat(clockEmoji, "translationY", -dp(4).toFloat(), dp(4).toFloat(), 900)
 
         val name = TextView(this).apply {
             text = label
-            textSize = 17f
+            textSize = 23f
             setTextColor(goldBright)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             maxLines = 2
-            setPadding(dp(8), dp(13), dp(8), dp(4))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
         }
-        content.addView(name, LinearLayout.LayoutParams(-1, -2))
+        headingRow.addView(name, LinearLayout.LayoutParams(-2, -2))
+        content.addView(headingRow, LinearLayout.LayoutParams(-1, dp(54)))
+
+        val alarmTime = TextView(this).apply {
+            val hour = alarmIntent?.getIntExtra(AlarmScheduler.EXTRA_HOUR, -1) ?: -1
+            val minute = alarmIntent?.getIntExtra(AlarmScheduler.EXTRA_MINUTE, -1) ?: -1
+            text = if (hour >= 0 && minute >= 0) String.format(Locale.US, "%02d:%02d", hour, minute) else "--:--"
+            textSize = 48f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            letterSpacing = .045f
+            gravity = Gravity.CENTER
+        }
+        content.addView(alarmTime, LinearLayout.LayoutParams(-1, dp(70)).apply { topMargin = dp(7) })
 
         val snoozeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -172,7 +160,7 @@ class RingingAlarmActivity : Activity() {
         val snoozeParams = FrameLayout.LayoutParams(-1, dp(132), Gravity.CENTER).apply {
             leftMargin = dp(30)
             rightMargin = dp(30)
-            topMargin = dp(115)
+            topMargin = -dp(75)
         }
         root.addView(snoozeCard, snoozeParams)
 
@@ -182,10 +170,11 @@ class RingingAlarmActivity : Activity() {
             rightMargin = dp(25)
             bottomMargin = dp(114)
         }
+        root.addView(content, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         root.addView(slider, sliderParams)
 
         val hint = TextView(this).apply {
-            text = "برای خاموش‌کردن آلارم، دستگیره را به چپ بکشید"
+            text = "برای خاموش‌کردن آلارم، دستگیره را به راست بکشید"
             textSize = 11f
             setTextColor(Color.rgb(135, 135, 145))
             gravity = Gravity.CENTER
@@ -260,11 +249,11 @@ class RingingAlarmActivity : Activity() {
             val centerY = h / 2f
             val minX = radius + dp(5)
             val maxX = width - radius - dp(5)
-            if (handleX == 0f) handleX = maxX
-            val progress = ((maxX - handleX) / max(1f, maxX - minX)).coerceIn(0f, 1f)
+            if (handleX == 0f) handleX = minX
+            val progress = ((handleX - minX) / max(1f, maxX - minX)).coerceIn(0f, 1f)
 
             textPaint.color = Color.argb((255 * (1f - progress * .65f)).toInt(), 235, 211, 170)
-            canvas.drawText("برای قطع آلارم بکشید", width / 2f - dp(8), centerY + dp(5).toFloat(), textPaint)
+            canvas.drawText("برای قطع آلارم به راست بکشید", width / 2f + dp(8), centerY + dp(5).toFloat(), textPaint)
 
             handlePaint.color = goldBright
             canvas.drawCircle(handleX, centerY, radius - dp(7), handlePaint)
@@ -274,7 +263,7 @@ class RingingAlarmActivity : Activity() {
             canvas.drawCircle(handleX, centerY, radius - dp(7), handlePaint)
             handlePaint.style = Paint.Style.FILL
             emojiPaint.color = Color.rgb(35, 31, 25)
-            canvas.drawText("⟵", handleX, centerY + dp(8).toFloat(), emojiPaint)
+            canvas.drawText("⟶", handleX, centerY + dp(8).toFloat(), emojiPaint)
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -283,7 +272,7 @@ class RingingAlarmActivity : Activity() {
             val radius = h / 2f
             val minX = radius + dp(5)
             val maxX = width - radius - dp(5)
-            if (handleX == 0f) handleX = maxX
+            if (handleX == 0f) handleX = minX
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     if (kotlin.math.abs(event.x - handleX) <= radius + dp(12)) {
@@ -300,11 +289,11 @@ class RingingAlarmActivity : Activity() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
                     dragging = false
-                    if (handleX <= minX + (maxX - minX) * .16f) {
+                    if (handleX >= maxX - (maxX - minX) * .16f) {
                         completed = true
                         onStop?.invoke()
                     } else {
-                        handleX = maxX
+                        handleX = minX
                         invalidate()
                     }
                     return true
