@@ -221,8 +221,10 @@ fun AddAlarmDialog(
                     ) {
                         Checkbox(
                             checked = selectedDays[index],
-                            onCheckedChange = {
-                                selectedDays = selectedDays.toMutableList().also { it[index] = it }
+                            onCheckedChange = { isChecked ->
+                                selectedDays = selectedDays.toMutableList().also { days ->
+                                    days[index] = isChecked
+                                }
                             }
                         )
                         Text(day)
