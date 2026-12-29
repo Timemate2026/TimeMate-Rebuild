@@ -18,7 +18,13 @@ fun AppNavigation() {
         composable("home") {
             HomeScreen(
                 onNavigate = { route ->
-                    navController.navigate(route) { launchSingleTop = true }
+                    // Keep navigation deterministic when returning to the home menu
+                    // or tapping the alarm card more than once.
+                    navController.navigate(route) {
+                        launchSingleTop = true
+                        restoreState = true
+                        popUpTo("home") { saveState = true }
+                    }
                 }
             )
         }
