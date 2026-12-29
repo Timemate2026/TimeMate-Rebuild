@@ -114,7 +114,7 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
-    private val accessibleSizeDp = 64f
+    private val accessibleSizeDp = 72f
     override fun onDraw(canvas:android.graphics.Canvas){
         try{
             val size=accessibleSizeDp*resources.displayMetrics.density
@@ -129,7 +129,7 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
                 val child=getChildAt(i)
                 if(child is TextView){
                     child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,accessibleSizeDp)
-                    child.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+                    child.typeface=Typeface.create("sans-serif",Typeface.BOLD)
                     child.setTextColor(Color.rgb(48,50,54))
                 }
             }
