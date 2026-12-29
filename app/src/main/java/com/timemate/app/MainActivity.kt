@@ -2,6 +2,7 @@ package com.timemate.app
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -19,21 +20,49 @@ import com.timemate.app.ui.theme.BackgroundLight
 import com.timemate.app.ui.theme.TimeMateTheme
 
 class MainActivity : ComponentActivity() {
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+
         if (Build.VERSION.SDK_INT >= 31) {
             val manager = getSystemService(AlarmManager::class.java)
-            val prompted = getSharedPreferences("timemate_permissions", MODE_PRIVATE).getBoolean("exact_prompted", false)
+            val prompted = getSharedPreferences("timemate_permissions", MODE_PRIVATE)
+                .getBoolean("exact_prompted", false)
             if (!manager.canScheduleExactAlarms() && !prompted) {
-                getSharedPreferences("timemate_permissions", MODE_PRIVATE).edit().putBoolean("exact_prompted", true).apply()
-                runCatching { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))) }
+                getSharedPreferences("timemate_permissions", MODE_PRIVATE).edit()
+                    .putBoolean("exact_prompted", true).apply()
+                runCatching {
+                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                }
             }
         }
+
+        // Android 14+ may keep full-screen alarm intents disabled until the user grants access.
+        if (Build.VERSION.SDK_INT >= 34) {
+            val manager = getSystemService(NotificationManager::class.java)
+            val prompted = getSharedPreferences("timemate_permissions", MODE_PRIVATE)
+                .getBoolean("fullscreen_prompted", false)
+            if (!manager.canUseFullScreenIntent() && !prompted) {
+                getSharedPreferences("timemate_permissions", MODE_PRIVATE).edit()
+                    .putBoolean("fullscreen_prompted", true).apply()
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                            .setData(Uri.parse("package:$packageName"))
+                    )
+                }
+            }
+        }
+
         setContent {
             TimeMateTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = BackgroundLight) {
