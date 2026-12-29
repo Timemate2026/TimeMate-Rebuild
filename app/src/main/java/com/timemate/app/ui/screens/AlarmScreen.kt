@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -245,6 +246,7 @@ private fun AlarmLuxuryCard(alarm: Alarm, onToggle: () -> Unit, onEdit: () -> Un
 @Composable
 private fun AlarmEditor(initial: Alarm?, selectedTone: String, selectedToneTitle: String, onCancel: () -> Unit, onChooseTone: () -> Unit, onSave: (Alarm) -> Unit) {
     var label by remember(initial?.id) { mutableStateOf(initial?.label ?: "هشدار") }
+    var labelFocusedOnce by remember(initial?.id) { mutableStateOf(false) }
     var hour by remember(initial?.id) { mutableIntStateOf(initial?.hour ?: 7) }
     var minute by remember(initial?.id) { mutableIntStateOf(initial?.minute ?: 0) }
     var days by remember(initial?.id) { mutableStateOf(initial?.days ?: List(7) { false }) }
@@ -261,7 +263,7 @@ private fun AlarmEditor(initial: Alarm?, selectedTone: String, selectedToneTitle
                 Spacer(Modifier.height(12.dp))
                 Text("نام هشدار", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Spacer(Modifier.height(6.dp))
-                OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, placeholder = { Text("هشدار") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, placeholder = { Text("هشدار") }, modifier = Modifier.fillMaxWidth().onFocusChanged { state -> if (initial == null && state.isFocused && !labelFocusedOnce) { label = ""; labelFocusedOnce = true } }, shape = RoundedCornerShape(14.dp))
                 Spacer(Modifier.height(18.dp))
                 Text("زمان بیدارباش", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
@@ -342,6 +344,7 @@ private fun ScrollNumberPicker(value: Int, range: IntRange, onChange: (Int) -> U
     LaunchedEffect(state.firstVisibleItemIndex) { onChange(state.firstVisibleItemIndex.coerceIn(range)) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.width(72.dp).height(2.dp).background(Gold, RoundedCornerShape(2.dp)))
         LazyColumn(state = state, modifier = Modifier.width(78.dp).height(132.dp), horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(vertical = 38.dp)) {
             items(range.count()) { index ->
                 val number = range.first + index
@@ -390,8 +393,8 @@ private fun MusicPicker(currentTone: String, currentTitle: String, onClose: () -
     DisposableEffect(Unit) { onDispose { stopPreview() } }
 
     Dialog(onDismissRequest = { stopPreview(); onClose() }) {
-        Surface(Modifier.fillMaxWidth().heightIn(max = 620.dp), shape = RoundedCornerShape(25.dp), color = Color(0xFFFCFCFD), border = BorderStroke(1.dp, Gold)) {
-            Column(Modifier.padding(18.dp)) {
+        Surface(Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 620.dp), shape = RoundedCornerShape(25.dp), color = Color(0xFFFCFCFD), border = BorderStroke(1.dp, Gold)) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 620.dp).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (manage) "مدیریت آهنگ‌ها" else "انتخاب آهنگ هشدار", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Ink, modifier = Modifier.weight(1f))
                     if (!manage) TextButton(onClick = { manage = true; stopPreview() }) { Text("مدیریت", color = Gold, fontSize = 12.sp) }
@@ -405,6 +408,7 @@ private fun MusicPicker(currentTone: String, currentTitle: String, onClose: () -
                             }
                         }
                     }
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     when (category) {
                         0 -> MusicRow("صدای پیش‌فرض", "default", chosenTone, onPreview = { key ->
                             stopPreview()
@@ -443,17 +447,18 @@ private fun MusicPicker(currentTone: String, currentTitle: String, onClose: () -
                             }
                         }
                     }
-                    Spacer(Modifier.weight(1f, fill = false))
+                    }
                     Button(onClick = { stopPreview(); onSelect(chosenTone, chosenTitle) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Ink), shape = RoundedCornerShape(13.dp)) { Text("تأیید آهنگ", color = Color.White, fontWeight = FontWeight.Bold) }
                 } else {
                     Text("آهنگ‌های اضافه‌شده از گوشی را برای حذف انتخاب کن.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 10.dp))
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     customNames.forEach { name ->
                         Row(Modifier.fillMaxWidth().clickable { selectedDelete = if (name in selectedDelete) selectedDelete - name else selectedDelete + name }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = name in selectedDelete, onCheckedChange = { selectedDelete = if (it) selectedDelete + name else selectedDelete - name })
                             Text(name, color = Ink, modifier = Modifier.weight(1f), fontSize = 13.sp)
                         }
                     }
-                    Spacer(Modifier.weight(1f, fill = false))
+                    }
                     Button(onClick = { showDeleteConfirm = true }, enabled = selectedDelete.isNotEmpty(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D3434))) { Text("حذف موارد انتخاب‌شده") }
                     if (showDeleteConfirm) AlertDialog(
                         onDismissRequest = { showDeleteConfirm = false },
