@@ -1,58 +1,222 @@
 package com.timemate.app.alarm
 
 import android.app.Activity
-import android.os.Bundle
-import android.view.Gravity
-import android.view.WindowManager
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
-import android.view.View
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
-import android.view.animation.LinearInterpolator
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 class RingingAlarmActivity : Activity() {
     private var alarmIntent: Intent? = null
-    private val gold = Color.rgb(184,148,83)
+    private val gold = Color.rgb(205, 169, 102)
+    private val goldLight = Color.rgb(235, 211, 160)
+    private val backgroundTop = Color.rgb(31, 32, 38)
+    private val backgroundBottom = Color.rgb(10, 11, 15)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         alarmIntent = intent
-        if (android.os.Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true)
-        else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
-        window.statusBarColor = Color.rgb(20,21,25); window.navigationBarColor = Color.rgb(20,21,25)
+        configureLockScreen()
         draw()
     }
-    private fun draw() {
-        val root = LinearLayout(this).apply { orientation=1; gravity=Gravity.CENTER; setPadding(28,36,28,30); setBackgroundColor(Color.rgb(20,21,25)) }
-        val label = alarmIntent?.getStringExtra(AlarmScheduler.EXTRA_LABEL) ?: "زمان بیدار شدن است"
-        val bell = TextView(this).apply { text="⏰"; textSize=76f; gravity=Gravity.CENTER }
-        root.addView(bell)
-        ObjectAnimator.ofPropertyValuesHolder(bell, PropertyValuesHolder.ofFloat(View.ROTATION, -10f, 10f, -10f)).apply { duration=900; repeatCount=ObjectAnimator.INFINITE; repeatMode=ObjectAnimator.REVERSE; interpolator=LinearInterpolator(); start() }
-        root.addView(TextView(this).apply { text="TimeMate"; textSize=22f; setTextColor(gold); typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER })
-        root.addView(TextView(this).apply { text=String.format(Locale.US,"%02d:%02d",java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),java.util.Calendar.getInstance().get(java.util.Calendar.MINUTE)); textSize=64f; setTextColor(Color.WHITE); typeface=Typeface.DEFAULT_BOLD; gravity=Gravity.CENTER; setPadding(0,35,0,10) })
-        root.addView(TextView(this).apply { text=label; textSize=20f; setTextColor(Color.LTGRAY); gravity=Gravity.CENTER; setPadding(0,0,0,48) })
-        root.addView(Button(this).apply {
-            text="😴  تعویق " + (alarmIntent?.getIntExtra(AlarmScheduler.EXTRA_SNOOZE,5) ?: 5) + " دقیقه"; isAllCaps=false; textSize=18f
-            background=GradientDrawable().apply { cornerRadius=28f; setColor(gold) }; setTextColor(Color.WHITE)
-            ObjectAnimator.ofPropertyValuesHolder(this, PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.035f, 1f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.035f, 1f)).apply { duration=1100; repeatCount=ObjectAnimator.INFINITE; repeatMode=ObjectAnimator.RESTART; start() }
-            setOnClickListener {
-                AlarmScheduler.scheduleSnooze(this@RingingAlarmActivity, alarmIntent ?: Intent(), alarmIntent?.getIntExtra(AlarmScheduler.EXTRA_SNOOZE,5) ?: 5)
-                stopAudio(); finish()
-            }
-        }, LinearLayout.LayoutParams(-1,150).apply { bottomMargin=20 })
-        root.addView(Button(this).apply {
-            text="توقف آلارم"; isAllCaps=false; textSize=17f
-            setOnClickListener { stopAudio(); finish() }
-        }, LinearLayout.LayoutParams(-1,130))
-        setContentView(root)
+
+    private fun configureLockScreen() {
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.statusBarColor = backgroundTop
+        window.navigationBarColor = backgroundBottom
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
     }
-    private fun stopAudio() { startService(Intent(this, AlarmAudioService::class.java).apply { action="STOP_ALARM" }) }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); alarmIntent=intent; draw() }
+
+    private fun draw() {
+        val label = alarmIntent?.getStringExtra(AlarmScheduler.EXTRA_LABEL) ?: "زمان بیدار شدن است"
+        val snooze = alarmIntent?.getIntExtra(AlarmScheduler.EXTRA_SNOOZE, 5) ?: 5
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackground(
+                GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(backgroundTop, Color.rgb(20, 21, 27), backgroundBottom)
+                )
+            )
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(27), dp(24), dp(27), dp(24))
+        }
+
+        val brand = TextView(this).apply {
+            text = "T I M E M A T E"
+            textSize = 13f
+            letterSpacing = .24f
+            setTextColor(gold)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        root.addView(brand, LinearLayout.LayoutParams(-1, dp(28)))
+
+        val eyebrow = TextView(this).apply {
+            text = "WAKE UP  •  TIME TO SHINE"
+            textSize = 10f
+            letterSpacing = .18f
+            setTextColor(Color.rgb(151, 151, 158))
+            gravity = Gravity.CENTER
+        }
+        root.addView(eyebrow, LinearLayout.LayoutParams(-1, dp(24)))
+
+        val emblem = TextView(this).apply {
+            text = "◷"
+            textSize = 54f
+            gravity = Gravity.CENTER
+            setTextColor(goldLight)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(42, 40, 35))
+                setStroke(dp(1), gold)
+            }
+        }
+        val emblemParams = LinearLayout.LayoutParams(dp(104), dp(104)).apply {
+            gravity = Gravity.CENTER
+            topMargin = dp(15)
+            bottomMargin = dp(12)
+        }
+        root.addView(emblem, emblemParams)
+
+        val time = TextView(this).apply {
+            val now = java.util.Calendar.getInstance()
+            text = String.format(Locale.US, "%02d:%02d", now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE))
+            textSize = 66f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            letterSpacing = .025f
+            gravity = Gravity.CENTER
+        }
+        root.addView(time, LinearLayout.LayoutParams(-1, dp(88)))
+
+        val date = TextView(this).apply {
+            text = SimpleDateFormat("EEEE، d MMMM", Locale("fa", "IR")).format(Date())
+            textSize = 13f
+            setTextColor(Color.rgb(170, 170, 177))
+            gravity = Gravity.CENTER
+        }
+        root.addView(date, LinearLayout.LayoutParams(-1, dp(27)))
+
+        val alarmName = TextView(this).apply {
+            text = label
+            textSize = 18f
+            setTextColor(goldLight)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            maxLines = 2
+            setPadding(dp(8), dp(9), dp(8), dp(15))
+        }
+        root.addView(alarmName, LinearLayout.LayoutParams(-1, -2))
+
+        val divider = View(this).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(2).toFloat()
+                setColor(Color.rgb(92, 76, 49))
+            }
+        }
+        root.addView(divider, LinearLayout.LayoutParams(dp(76), dp(2)).apply {
+            gravity = Gravity.CENTER
+            bottomMargin = dp(20)
+        })
+
+        val snoozeButton = Button(this).apply {
+            text = "😴   چرت زدن  •  $snooze دقیقه"
+            textSize = 16f
+            isAllCaps = false
+            setTextColor(Color.rgb(24, 23, 20))
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(goldLight, gold)
+            ).apply { cornerRadius = dp(19).toFloat() }
+            setPadding(dp(12), 0, dp(12), 0)
+            setOnClickListener {
+                AlarmScheduler.scheduleSnooze(
+                    this@RingingAlarmActivity,
+                    alarmIntent ?: Intent(),
+                    snooze
+                )
+                stopAudio()
+                finish()
+            }
+        }
+        root.addView(snoozeButton, LinearLayout.LayoutParams(-1, dp(64)).apply {
+            bottomMargin = dp(12)
+        })
+
+        val stopButton = Button(this).apply {
+            text = "■    قطع کامل آلارم"
+            textSize = 15f
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                cornerRadius = dp(19).toFloat()
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(1), Color.rgb(139, 103, 91))
+            }
+            setOnClickListener {
+                stopAudio()
+                finish()
+            }
+        }
+        root.addView(stopButton, LinearLayout.LayoutParams(-1, dp(58)))
+
+        val footer = TextView(this).apply {
+            text = "با آرزوی روزی آرام و پربار"
+            textSize = 11f
+            setTextColor(Color.rgb(117, 117, 125))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, dp(4))
+        }
+        root.addView(footer, LinearLayout.LayoutParams(-1, -2))
+
+        scroll.addView(root)
+        setContentView(scroll)
+    }
+
+    private fun stopAudio() {
+        startService(Intent(this, AlarmAudioService::class.java).apply { action = "STOP_ALARM" })
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        alarmIntent = intent
+        setIntent(intent)
+        draw()
+    }
 }
