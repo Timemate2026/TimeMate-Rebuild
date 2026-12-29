@@ -114,20 +114,37 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
-    // Only the selected value is enlarged. The surrounding wheel values stay compact.
-    private val selectedSizeDp = 58f
+    // The centered editable value is 50dp; the surrounding wheel values remain compact.
+    private val selectedSizeDp = 50f
     private val wheelSizeDp = 20f
     private val selectedTypeface = Typeface.create("sans-serif",Typeface.BOLD)
     private val wheelTypeface = Typeface.create("sans-serif",Typeface.NORMAL)
     private val numberColor = Color.rgb(48,50,54)
 
     init {
+        // NumberPicker refreshes its input view while scrolling. Reapply the selected
+        // value style after every value change and once the wheel becomes idle.
+        setOnValueChangedListener { _, _, _ -> refreshAfterWheelUpdate() }
+        setOnScrollListener { _, state ->
+            if(state==OnScrollListener.SCROLL_STATE_IDLE) refreshAfterWheelUpdate()
+        }
         post { applySelectedTextStyle() }
     }
 
+    private fun refreshAfterWheelUpdate(){
+        post {
+            applySelectedTextStyle()
+            invalidate()
+            postDelayed({
+                applySelectedTextStyle()
+                invalidate()
+            },80)
+        }
+    }
+
     private fun applySelectedTextStyle(){
-        // NumberPicker's editable child is the currently selected value.
-        // Do not enlarge every TextView: the neighboring wheel values must remain small.
+        // NumberPicker's EditText is the centered, currently selected value.
+        // Keep the other wheel labels small; never apply the large size to all children.
         for(i in 0 until childCount){
             val child=getChildAt(i)
             if(child is EditText){
@@ -142,7 +159,6 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
 
     private fun applyWheelPaintStyle(){
         val size=wheelSizeDp*resources.displayMetrics.density
-        // The selector wheel draws the non-selected values; keep it deliberately smaller.
         try{
             NumberPicker::class.java.getDeclaredField("mTextSize").apply{isAccessible=true}.setFloat(this,size)
         }catch(_:Exception){}
