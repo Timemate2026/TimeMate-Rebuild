@@ -114,7 +114,7 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
-    private val accessibleSizeDp = 144f
+    private val accessibleSizeDp = 64f
     override fun onDraw(canvas:android.graphics.Canvas){
         try{
             val size=accessibleSizeDp*resources.displayMetrics.density
@@ -123,7 +123,7 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
             val paintField=NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint").apply{isAccessible=true}
             val paint=paintField.get(this) as android.graphics.Paint
             paint.textSize=size
-            paint.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+            paint.typeface=Typeface.create("sans-serif",Typeface.BOLD)
             paint.color=Color.rgb(48,50,54)
             for(i in 0 until childCount){
                 val child=getChildAt(i)
@@ -167,7 +167,7 @@ class AlarmActivity:Activity(){
             val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;layoutDirection=View.LAYOUT_DIRECTION_LTR;background=GradientDrawable().apply{cornerRadius=dp(16).toFloat();setColor(-1);setStroke(dp(1),Color.rgb(220,210,190))};setPadding(dp(10),dp(9),dp(10),dp(9))}
             if(selecting)row.addView(CheckBox(this).apply{isChecked=selected.contains(a.id);buttonTintList=android.content.res.ColorStateList.valueOf(gold);setOnCheckedChangeListener{_,v->if(v)selected.add(a.id)else selected.remove(a.id)} })
             val detail=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_VERTICAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
-            detail.addView(TextView(this).apply{text=String.format(Locale.US,"%02d:%02d",a.hour,a.minute);textSize=81f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
+            detail.addView(TextView(this).apply{text=String.format(Locale.US,"%02d:%02d",a.hour,a.minute);textSize=36f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD})
             val repeatText=if(a.days.isEmpty())"فقط یک‌بار" else {
                 val dayNames=listOf(Calendar.SUNDAY to "یکشنبه",Calendar.MONDAY to "دوشنبه",Calendar.TUESDAY to "سه‌شنبه",Calendar.WEDNESDAY to "چهارشنبه",Calendar.THURSDAY to "پنجشنبه",Calendar.FRIDAY to "جمعه",Calendar.SATURDAY to "شنبه")
                 "تکرار هفتگی ("+dayNames.filter{a.days.contains(it.first)}.joinToString("، "){it.second}+")"
@@ -204,7 +204,7 @@ class AlarmEditorActivity:Activity(){
         val pick=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER;background=outline()}
         hour=AccessibleNumberPicker(this).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};descendantFocusability=NumberPicker.FOCUS_BLOCK_DESCENDANTS}
         minute=AccessibleNumberPicker(this).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};descendantFocusability=NumberPicker.FOCUS_BLOCK_DESCENDANTS}
-        pick.addView(hour,LinearLayout.LayoutParams(0,dp(240),1f));pick.addView(TextView(this).apply{text=":";textSize=32f;gravity=Gravity.CENTER;setTextColor(gold)},LinearLayout.LayoutParams(dp(25),-1));pick.addView(minute,LinearLayout.LayoutParams(0,dp(135),1f));body.addView(pick,LinearLayout.LayoutParams(-1,dp(245)))
+        pick.addView(hour,LinearLayout.LayoutParams(0,dp(135),1f));pick.addView(TextView(this).apply{text=":";textSize=32f;gravity=Gravity.CENTER;setTextColor(gold)},LinearLayout.LayoutParams(dp(25),-1));pick.addView(minute,LinearLayout.LayoutParams(0,dp(135),1f));body.addView(pick,LinearLayout.LayoutParams(-1,dp(140)))
         body.addView(label("تکرار در روزهای هفته"))
         val dr=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_RTL}
         days.forEach{(d,t)->val b=ToggleButton(this).apply{textOn=t;textOff=t;text=t;isAllCaps=false;textSize=10f;background=dayBg(false);setTextColor(ink);setOnCheckedChangeListener{v,on->v.text=t;v.background=dayBg(on);v.setTextColor(if(on)-1 else ink)}};dayButtons[d]=b;dr.addView(b,LinearLayout.LayoutParams(0,dp(48),1f).apply{marginEnd=dp(2);marginStart=dp(2)})};body.addView(dr)
