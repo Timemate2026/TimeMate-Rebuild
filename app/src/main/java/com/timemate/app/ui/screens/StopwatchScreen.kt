@@ -231,7 +231,7 @@ private fun CountdownWheel(label: String, value: Int, maxValue: Int, accent: Col
             },
             update = { picker ->
                 picker.maxValue = maxValue
-                if (picker.value != value) picker.value = value
+                if (picker.value != value) picker.setValue(value)
                 picker.setOnValueChangedListener { _, _, next -> onValue(next) }
                 for (i in 0 until picker.childCount) {
                     val child = picker.getChildAt(i)
@@ -247,4 +247,3 @@ private fun CountdownWheel(label: String, value: Int, maxValue: Int, accent: Col
         )
     }
 }
-\n
