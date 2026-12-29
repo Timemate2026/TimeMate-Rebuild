@@ -114,57 +114,43 @@ class AlarmRingingService:Service(){
 }
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
-    // Draw the active center value independently so it stays 50dp while the wheel moves.
-    private val selectedSizeDp = 50f
-    private val wheelSizeDp = 20f
+    // All three native wheel values use the same readable 45dp size.
+    private val numberSizeDp = 45f
     private val selectedTypeface = Typeface.create("sans-serif",Typeface.BOLD)
     private val wheelTypeface = Typeface.create("sans-serif",Typeface.NORMAL)
     private val numberColor = Color.rgb(48,50,54)
-    private val selectedPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        textSize=selectedSizeDp*resources.displayMetrics.density
-        typeface=selectedTypeface
-        color=numberColor
-        textAlign=android.graphics.Paint.Align.CENTER
-    }
-    // Covers only the small wheel value immediately below the selected number.
-    private val lowerNumberMask = android.graphics.Paint().apply { color=Color.WHITE; style=android.graphics.Paint.Style.FILL }
 
     init {
-        // Keep the native input text available for NumberPicker behavior/accessibility,
-        // but draw its visible centered value ourselves during both idle and scrolling.
         setOnValueChangedListener { _, _, _ -> refreshAfterWheelUpdate() }
         setOnScrollListener { _, state ->
             if(state==OnScrollListener.SCROLL_STATE_IDLE) refreshAfterWheelUpdate()
         }
-        post { applySelectedTextStyle() }
+        post { applyTextStyles() }
     }
 
     private fun refreshAfterWheelUpdate(){
         post {
-            applySelectedTextStyle()
+            applyTextStyles()
             invalidate()
             postDelayed({
-                applySelectedTextStyle()
+                applyTextStyles()
                 invalidate()
             },80)
         }
     }
 
-    private fun applySelectedTextStyle(){
+    private fun applyTextStyles(){
         for(i in 0 until childCount){
             val child=getChildAt(i)
             if(child is EditText){
-                child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,selectedSizeDp)
+                child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,numberSizeDp)
                 child.typeface=selectedTypeface
-                child.setTextColor(Color.TRANSPARENT)
+                child.setTextColor(numberColor)
                 child.includeFontPadding=false
                 child.gravity=Gravity.CENTER
             }
         }
-    }
-
-    private fun applyWheelPaintStyle(){
-        val size=wheelSizeDp*resources.displayMetrics.density
+        val size=numberSizeDp*resources.displayMetrics.density
         try{
             NumberPicker::class.java.getDeclaredField("mTextSize").apply{isAccessible=true}.setFloat(this,size)
         }catch(_:Exception){}
@@ -179,31 +165,13 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
     }
 
     override fun onDraw(canvas:android.graphics.Canvas){
-        applyWheelPaintStyle()
+        applyTextStyles()
         super.onDraw(canvas)
-    }
-
-    override fun dispatchDraw(canvas:android.graphics.Canvas){
-        applySelectedTextStyle()
-        super.dispatchDraw(canvas)
-        // NumberPicker updates value as each item crosses the center. Drawing this
-        // value last guarantees the newly centered number is always 50dp and bold.
-        val shown=String.format(Locale.US,"%02d",value)
-        val metrics=selectedPaint.fontMetrics
-        val baseline=height/2f-(metrics.ascent+metrics.descent)/2f
-        val density=resources.displayMetrics.density
-        val maskSize=30f*density
-        // Place the 30dp mask immediately below the centered 50dp value,
-        // covering the next small wheel number in both hour and minute pickers.
-        val maskTop=height/2f+24f*density
-        canvas.drawRect(width/2f-maskSize/2f,maskTop,width/2f+maskSize/2f,maskTop+maskSize,lowerNumberMask)
-        // Redraw the selected value last so the mask never covers its glyph.
-        canvas.drawText(shown,width/2f,baseline,selectedPaint)
     }
 
     override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
         super.onSizeChanged(w,h,oldw,oldh)
-        post { applySelectedTextStyle(); invalidate() }
+        post { applyTextStyles(); invalidate() }
     }
 }
 class AlarmActivity:Activity(){
