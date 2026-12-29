@@ -18,7 +18,7 @@ fun AppNavigation() {
         composable("home") {
             HomeScreen(
                 onNavigate = { route ->
-                    navController.navigate(route)
+                    navController.navigate(route) { launchSingleTop = true }
                 }
             )
         }
