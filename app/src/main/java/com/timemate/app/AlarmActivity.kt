@@ -177,10 +177,7 @@ class AlarmEditorActivity:Activity(){
         body.addView(TextView(this).apply{text=if(editingId==-1)"تنظیم آلارم جدید" else "ویرایش آلارم";textSize=23f;gravity=Gravity.CENTER;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD},LinearLayout.LayoutParams(-1,dp(48)))
         body.addView(label("نام آلارم"));name=EditText(this).apply{hint="مثلاً بیدار شدن برای ورزش";textSize=17f;isSingleLine=true;background=outline();setPadding(dp(12),0,dp(12),0)};body.addView(name,LinearLayout.LayoutParams(-1,dp(54)))
         body.addView(label("انتخاب ساعت"))
-        val pick=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER;background=outline()}
-        hour=NumberPicker(this).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};stylePicker(this)}
-        minute=NumberPicker(this).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)};stylePicker(this)}
-        pick.addView(hour,LinearLayout.LayoutParams(0,dp(135),1f));pick.addView(TextView(this).apply{text=":";textSize=32f;gravity=Gravity.CENTER;setTextColor(gold)},LinearLayout.LayoutParams(dp(25),-1));pick.addView(minute,LinearLayout.LayoutParams(0,dp(135),1f));body.addView(pick,LinearLayout.LayoutParams(-1,dp(140)))
+        body.addView(createAlarmTimePicker(),LinearLayout.LayoutParams(-1,dp(140)))
         body.addView(label("تکرار در روزهای هفته"))
         val dr=LinearLayout(this).apply{orientation=0;layoutDirection=View.LAYOUT_DIRECTION_RTL}
         days.forEach{(d,t)->val b=ToggleButton(this).apply{textOn=t;textOff=t;text=t;isAllCaps=false;textSize=10f;background=dayBg(false);setTextColor(ink);setOnCheckedChangeListener{v,on->v.text=t;v.background=dayBg(on);v.setTextColor(if(on)-1 else ink)}};dayButtons[d]=b;dr.addView(b,LinearLayout.LayoutParams(0,dp(48),1f).apply{marginEnd=dp(2);marginStart=dp(2)})};body.addView(dr)
@@ -199,28 +196,63 @@ class AlarmEditorActivity:Activity(){
         buttons.addView(Button(this).apply{text="ذخیره آلارم";isAllCaps=false;setTextColor(-1);background=GradientDrawable().apply{cornerRadius=dp(12).toFloat();setColor(gold)};setOnClickListener{saveAlarm()}},LinearLayout.LayoutParams(0,dp(52),1f))
         root.addView(buttons);setContentView(root)
     }
-    private fun stylePicker(picker:NumberPicker){
-        picker.descendantFocusability=NumberPicker.FOCUS_BLOCK_DESCENDANTS
-        picker.invalidate()
-        try{
-            val field=NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
-            field.isAccessible=true
-            val paint=field.get(picker) as android.graphics.Paint
-            paint.textSize=dp(39).toFloat()
-            paint.typeface=Typeface.create("sans-serif",Typeface.BOLD)
-            paint.color=ink
-            picker.invalidate()
-        }catch(_:Exception){}
-        for(i in 0 until picker.childCount){
-            val child=picker.getChildAt(i)
-            if(child is EditText){
-                child.textSize=34f
-                child.setTextColor(ink)
-                child.typeface=Typeface.create("sans-serif",Typeface.BOLD)
-                child.gravity=Gravity.CENTER
-                child.isCursorVisible=false
+    private fun createAlarmTimePicker():LinearLayout{
+        val container=LinearLayout(this).apply{
+            orientation=LinearLayout.HORIZONTAL
+            layoutDirection=View.LAYOUT_DIRECTION_LTR
+            gravity=Gravity.CENTER
+            background=outline()
+            clipChildren=false
+        }
+        fun makePicker(max:Int):NumberPicker{
+            return NumberPicker(this).apply{
+                minValue=0
+                maxValue=max
+                wrapSelectorWheel=true
+                setFormatter{value->String.format(Locale.US,"%02d",value)}
+                descendantFocusability=NumberPicker.FOCUS_BLOCK_DESCENDANTS
+                setOnLongPressUpdateInterval(120)
+                setBackgroundColor(Color.TRANSPARENT)
+                setOnValueChangedListener{_,_,_->}
+                post{
+                    try{
+                        val paintField=NumberPicker::class.java.getDeclaredField("mSelectorWheelPaint")
+                        paintField.isAccessible=true
+                        val paint=paintField.get(this) as android.graphics.Paint
+                        paint.textSize=dp(38).toFloat()
+                        paint.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+                        paint.color=ink
+                        val dividerField=NumberPicker::class.java.getDeclaredField("mSelectionDivider")
+                        dividerField.isAccessible=true
+                        dividerField.set(this,null)
+                    }catch(_:Exception){}
+                    for(index in 0 until childCount){
+                        val child=getChildAt(index)
+                        if(child is EditText){
+                            child.textSize=32f
+                            child.setTextColor(ink)
+                            child.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+                            child.gravity=Gravity.CENTER
+                            child.isCursorVisible=false
+                            child.isFocusable=false
+                        }
+                    }
+                    invalidate()
+                }
             }
         }
+        hour=makePicker(23)
+        minute=makePicker(59)
+        container.addView(hour,LinearLayout.LayoutParams(0,dp(135),1f))
+        container.addView(TextView(this).apply{
+            text=":"
+            textSize=30f
+            gravity=Gravity.CENTER
+            setTextColor(gold)
+            typeface=Typeface.DEFAULT_BOLD
+        },LinearLayout.LayoutParams(dp(25),-1))
+        container.addView(minute,LinearLayout.LayoutParams(0,dp(135),1f))
+        return container
     }
     private fun dayBg(on:Boolean)=GradientDrawable().apply{cornerRadius=dp(9).toFloat();setColor(if(on)gold else -1);setStroke(dp(1),gold)}
     private fun chooseSound(){AlertDialog.Builder(this).setTitle("انتخاب صدای آلارم").setItems(arrayOf("صدای پیش‌فرض گوشی","انتخاب آهنگ از گوشی","آهنگ‌های داخل TimeMate")){_,n->
