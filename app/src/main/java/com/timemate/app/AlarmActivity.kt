@@ -126,6 +126,8 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
         color=numberColor
         textAlign=android.graphics.Paint.Align.CENTER
     }
+    // Covers only the small wheel value immediately below the selected number.
+    private val lowerNumberMask = android.graphics.Paint().apply { color=Color.WHITE; style=android.graphics.Paint.Style.FILL }
 
     init {
         // Keep the native input text available for NumberPicker behavior/accessibility,
@@ -190,6 +192,10 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
         val metrics=selectedPaint.fontMetrics
         val baseline=height/2f-(metrics.ascent+metrics.descent)/2f
         canvas.drawText(shown,width/2f,baseline,selectedPaint)
+        val density=resources.displayMetrics.density
+        val maskSize=30f*density
+        val maskTop=height/2f+28f*density
+        canvas.drawRect(width/2f-maskSize/2f,maskTop,width/2f+maskSize/2f,maskTop+maskSize,lowerNumberMask)
     }
 
     override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
