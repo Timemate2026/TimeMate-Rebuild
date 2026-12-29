@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.timemate.app.data.Alarm
+import com.timemate.app.alarm.AlarmScheduler
 import com.timemate.app.ui.theme.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -72,10 +73,21 @@ fun AlarmScreen(onBack: () -> Unit) {
                 put("days", JSONArray().apply { a.days.forEach { put(it) } })
                 put("enabled", a.isEnabled); put("label", a.label)
                 put("tone", a.tone); put("toneTitle", a.toneTitle)
-                put("volume", a.volume); put("fade", a.fadeIn); put("vibrate", a.vibrate)
+                put("volume", a.volume); put("fade", a.fadeIn); put("vibrate", a.vibrate); put("snooze", a.snoozeMinutes)
             })
         }
-        context.getSharedPreferences("timemate_alarms", 0).edit().putString("items", array.toString()).apply()
+        val prefs = context.getSharedPreferences("timemate_alarms", 0)
+        val old = runCatching { JSONArray(prefs.getString("items", "[]") ?: "[]") }.getOrNull()
+        if (old != null) for (i in 0 until old.length()) {
+            val oldId = old.optJSONObject(i)?.optLong("id") ?: continue
+            if (list.none { it.id == oldId }) AlarmScheduler.cancel(context, oldId)
+        }
+        prefs.edit().putString("items", array.toString()).apply()
+        list.forEach { a ->
+            if (a.isEnabled) AlarmScheduler.schedule(context, a.id, a.hour, a.minute, a.days, a.label,
+                a.tone, a.toneTitle, a.volume, a.fadeIn, a.vibrate, a.snoozeMinutes)
+            else AlarmScheduler.cancel(context, a.id)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -92,7 +104,7 @@ fun AlarmScreen(onBack: () -> Unit) {
                     label = o.optString("label", "هشدار"), tone = o.optString("tone", "default"),
                     toneTitle = o.optString("toneTitle", "صدای پیش‌فرض"),
                     volume = o.optInt("volume", 80), fadeIn = o.optBoolean("fade", true),
-                    vibrate = o.optBoolean("vibrate", true)
+                    vibrate = o.optBoolean("vibrate", true), snoozeMinutes = o.optInt("snooze", 5)
                 )
             }
         }
@@ -253,6 +265,7 @@ private fun AlarmEditor(initial: Alarm?, selectedTone: String, selectedToneTitle
     var volume by remember(initial?.id) { mutableFloatStateOf((initial?.volume ?: 80).toFloat()) }
     var fade by remember(initial?.id) { mutableStateOf(initial?.fadeIn ?: true) }
     var vibrate by remember(initial?.id) { mutableStateOf(initial?.vibrate ?: true) }
+    var snoozeMinutes by remember(initial?.id) { mutableIntStateOf(initial?.snoozeMinutes ?: 5) }
         Dialog(onDismissRequest = onCancel) {
         Surface(Modifier.fillMaxWidth().heightIn(max = 690.dp), shape = RoundedCornerShape(26.dp), color = Color(0xFFFCFCFD), border = BorderStroke(1.dp, Gold)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -317,6 +330,20 @@ private fun AlarmEditor(initial: Alarm?, selectedTone: String, selectedToneTitle
                     }
                     Switch(checked = fade, onCheckedChange = { fade = it }, colors = SwitchDefaults.colors(checkedTrackColor = Gold))
                 }
+                Spacer(Modifier.height(14.dp))
+                Text("مدت تعویق (Snooze)", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("اگر آلارم را به تعویق بیندازی، دوباره پس از این مدت زنگ می‌زند.", color = Muted, fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf(3, 5, 10, 15).forEach { mins ->
+                        Box(Modifier.weight(1f).background(if (snoozeMinutes == mins) Ink else Color.White, RoundedCornerShape(11.dp))
+                            .border(1.dp, if (snoozeMinutes == mins) Gold else Color(0xFFD8D8DB), RoundedCornerShape(11.dp))
+                            .clickable { snoozeMinutes = mins }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                            Text("$mins دقیقه", color = if (snoozeMinutes == mins) Color.White else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
                 Divider(color = Color(0xFFEAEAEA))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -329,7 +356,7 @@ private fun AlarmEditor(initial: Alarm?, selectedTone: String, selectedToneTitle
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp), border = BorderStroke(1.dp, Ink)) { Text("انصراف", color = Ink) }
                     Button(onClick = {
-                        onSave(Alarm(id = initial?.id ?: System.currentTimeMillis(), hour = hour, minute = minute, days = days, isEnabled = true, label = label.ifBlank { "هشدار" }, tone = selectedTone, toneTitle = selectedToneTitle, volume = volume.toInt(), fadeIn = fade, vibrate = vibrate))
+                        onSave(Alarm(id = initial?.id ?: System.currentTimeMillis(), hour = hour, minute = minute, days = days, isEnabled = true, label = label.ifBlank { "هشدار" }, tone = selectedTone, toneTitle = selectedToneTitle, volume = volume.toInt(), fadeIn = fade, vibrate = vibrate, snoozeMinutes = snoozeMinutes))
                     }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink)) { Text("ثبت آلارم", color = Color.White, fontWeight = FontWeight.Bold) }
                 }
             }
