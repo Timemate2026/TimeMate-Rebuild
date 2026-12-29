@@ -11,5 +11,6 @@ data class Alarm(
     val toneTitle: String = "صدای پیش‌فرض",
     val volume: Int = 80,
     val fadeIn: Boolean = true,
-    val vibrate: Boolean = true
+    val vibrate: Boolean = true,
+    val snoozeMinutes: Int = 5
 )
