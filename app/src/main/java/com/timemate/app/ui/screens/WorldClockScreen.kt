@@ -61,7 +61,7 @@ private val worldCities = listOf(
 fun WorldClockScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var nowTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var selected by remember { mutableStateListOf<WorldCity>() }
+    val selected = remember { mutableStateListOf<WorldCity>() }
     val transition = rememberInfiniteTransition(label = "worldClockEmoji")
     val rotation by transition.animateFloat(-7f, 7f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "globeTilt")
     LaunchedEffect(Unit) { while (true) { nowTick = System.currentTimeMillis(); delay(1000) } }
