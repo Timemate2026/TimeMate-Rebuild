@@ -115,9 +115,11 @@ class AlarmRingingService:Service(){
 
 private class AccessibleNumberPicker(context:Context):NumberPicker(context){
     // Native NumberPicker rendering only: no custom Canvas text or overlay.
-    private val numberSizeDp = 45f
+    // Keep the centered native input and the scrolling wheel visually identical.
+    // The old normal-weight wheel made the selected 00 look like a separate oversized layer.
+    private val numberSizeDp = 50f
     private val numberColor = Color.rgb(48,50,54)
-    private val wheelTypeface = Typeface.create("sans-serif",Typeface.NORMAL)
+    private val wheelTypeface = Typeface.create("sans-serif",Typeface.BOLD)
     private val selectedTypeface = Typeface.create("sans-serif",Typeface.BOLD)
 
     init {
