@@ -6,51 +6,29 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.timemate.app.ui.screens.AlarmScreen
 import com.timemate.app.ui.screens.HomeScreen
+import com.timemate.app.ui.screens.StopwatchScreen
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
 
-    NavHost(
-        navController = navController,
-        startDestination = "home"
-    ) {
+    NavHost(navController = navController, startDestination = "home") {
         composable("home") {
-            HomeScreen(
-                onNavigate = { route ->
-                    // Keep navigation deterministic when returning to the home menu
-                    // or tapping the alarm card more than once.
-                    navController.navigate(route) {
-                        launchSingleTop = true
-                        restoreState = true
-                        popUpTo("home") { saveState = true }
-                    }
-                }
-            )
+            HomeScreen(onNavigate = { route ->
+                // Do not save/restore a stale destination stack: each tap from Home
+                // should open the requested page, including Alarm after visiting others.
+                navController.navigate(route) { launchSingleTop = true }
+            })
         }
-
         composable("alarm") {
-            AlarmScreen(
-                onBack = { navController.popBackStack() }
-            )
-        }
-
-        // بقیه صفحات رو بعداً اضافه می‌کنیم
-        composable("reminder") {
-            // فعلاً خالی
-            HomeScreen(onNavigate = {})
-        }
-        composable("medicine") {
-            HomeScreen(onNavigate = {})
+            AlarmScreen(onBack = { navController.popBackStack() })
         }
         composable("stopwatch") {
-            HomeScreen(onNavigate = {})
+            StopwatchScreen(onBack = { navController.popBackStack() })
         }
-        composable("worldclock") {
-            HomeScreen(onNavigate = {})
-        }
-        composable("assistant") {
-            HomeScreen(onNavigate = {})
-        }
+        composable("reminder") { HomeScreen(onNavigate = {}) }
+        composable("medicine") { HomeScreen(onNavigate = {}) }
+        composable("worldclock") { HomeScreen(onNavigate = {}) }
+        composable("assistant") { HomeScreen(onNavigate = {}) }
     }
 }
