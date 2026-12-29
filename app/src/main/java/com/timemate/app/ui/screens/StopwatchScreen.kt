@@ -201,7 +201,7 @@ fun StopwatchScreen(onBack: () -> Unit) {
             }
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                LuxeAction("بازنشانی", Icons.Rounded.Refresh, LuxeWhite, LuxeNavy, Modifier.weight(1f)) {
+                LuxeAction("بازنشانی", Icons.Rounded.Refresh, LuxeWhite, Color(0xFF17233F), Modifier.weight(1f)) {
                     running = false
                     remainingMs = countdownMs
                     countdownStarted = false
