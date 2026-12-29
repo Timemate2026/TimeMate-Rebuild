@@ -2,6 +2,7 @@ package com.timemate.app.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -108,7 +109,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             modifier = Modifier.fillMaxSize()
         ) {
             items(items) { item ->
-                NeoCard(
+                HomeMenuCard(
                     modifier = Modifier.fillMaxWidth().height(130.dp),
                     onClick = { onNavigate(item.route) }
                 ) {
@@ -135,5 +136,35 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun HomeMenuCard(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val outerShape = RoundedCornerShape(20.dp)
+    val innerShape = RoundedCornerShape(15.dp)
+
+    Box(
+        modifier = modifier
+            .clip(outerShape)
+            .background(Color.White)
+            .border(2.dp, Color(0xFF171717), outerShape)
+            .clickable(onClick = onClick)
+            .padding(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(innerShape)
+                .background(Color.White)
+                .border(1.dp, Color(0xFF444444), innerShape)
+                .padding(10.dp),
+            content = content
+        )
     }
 }
