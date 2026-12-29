@@ -36,7 +36,9 @@ class AlarmReceiver : BroadcastReceiver() {
         if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(service) else context.startService(service)
         val screen = Intent(context, RingingAlarmActivity::class.java).apply {
             putExtras(intent)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // The ringing screen gets its own clean task. Finishing it returns to the
+            // launcher instead of exposing an already-running TimeMate home screen.
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
         runCatching { context.startActivity(screen) }
     }
