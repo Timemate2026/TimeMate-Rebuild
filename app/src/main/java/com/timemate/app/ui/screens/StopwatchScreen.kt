@@ -168,8 +168,9 @@ fun StopwatchScreen(onBack: () -> Unit) {
             }
             TimerAction(if (running) "توقف" else "شروع", if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, accent, Modifier.weight(1.35f)) {
                 if (running) {
+                    // Pause preserves the current remaining time, but never
+                    // overwrites the user's configured countdown duration.
                     running = false
-                    if (countdownMode) countdownMs = remainingMs.coerceAtLeast(0L)
                 } else {
                     if (countdownMode) {
                         if (remainingMs <= 0L) remainingMs = countdownMs.coerceAtLeast(1_000L)
