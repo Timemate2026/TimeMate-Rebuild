@@ -94,7 +94,7 @@ fun AlarmScreen(onBack: () -> Unit) {
         val raw = context.getSharedPreferences("timemate_alarms", 0).getString("items", null)
         if (!raw.isNullOrBlank()) runCatching {
             val arr = JSONArray(raw)
-            alarms = (0 until arr.length()).map { i ->
+            val loaded = (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 val d = o.optJSONArray("days") ?: JSONArray()
                 Alarm(
@@ -106,6 +106,11 @@ fun AlarmScreen(onBack: () -> Unit) {
                     volume = o.optInt("volume", 80), fadeIn = o.optBoolean("fade", true),
                     vibrate = o.optBoolean("vibrate", true), snoozeMinutes = o.optInt("snooze", 5)
                 )
+            }
+            alarms = loaded
+            loaded.filter { it.isEnabled }.forEach { a ->
+                AlarmScheduler.schedule(context, a.id, a.hour, a.minute, a.days, a.label,
+                    a.tone, a.toneTitle, a.volume, a.fadeIn, a.vibrate, a.snoozeMinutes)
             }
         }
     }
