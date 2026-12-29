@@ -135,11 +135,17 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             )
         }
 
+        // Anchor all six cards near the bottom edge of the screen.
+        Spacer(modifier = Modifier.weight(1f))
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize()
+            userScrollEnabled = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(422.dp)
+                .padding(bottom = 10.dp)
         ) {
             items(items) { item ->
                 HomeMenuCard(
