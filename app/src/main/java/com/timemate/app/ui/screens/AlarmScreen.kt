@@ -182,7 +182,7 @@ fun AlarmScreen(onBack: () -> Unit) {
             onCancel = { editorOpen = false; editing = null },
             onChooseTone = { musicPickerOpen = true },
             onSave = { item ->
-                alarms = if (editing == null) alarms + item else alarms.map { if (it.id == item.id) item else it }
+                alarms = if (alarms.any { it.id == item.id }) alarms.map { if (it.id == item.id) item else it } else alarms + item
                 persist(alarms)
                 editorOpen = false; editing = null
             }
