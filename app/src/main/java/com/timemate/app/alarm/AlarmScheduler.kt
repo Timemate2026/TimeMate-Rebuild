@@ -69,7 +69,7 @@ object AlarmScheduler {
                 set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             }
             val selected = days.size == 7 && days.any { it }
-            val index = (candidate.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Saturday=0
+            val index = candidate.get(Calendar.DAY_OF_WEEK) % 7 // Saturday=0
             if (candidate.timeInMillis > now.timeInMillis &&
                 (!selected || (index in days.indices && days[index]))) return candidate.timeInMillis
         }
