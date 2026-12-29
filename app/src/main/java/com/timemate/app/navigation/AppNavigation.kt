@@ -6,7 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.timemate.app.ui.screens.AlarmScreen
 import com.timemate.app.ui.screens.HomeScreen
-import com.timemate.app.ui.screens.StopwatchScreen
+import com.timemate.app.ui.screens.StopwatchScreen\nimport com.timemate.app.ui.screens.WorldClockScreen
 
 @Composable
 fun AppNavigation() {
