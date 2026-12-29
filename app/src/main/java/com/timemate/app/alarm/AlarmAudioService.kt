@@ -65,7 +65,9 @@ class AlarmAudioService : Service() {
             this, 9001,
             Intent(this, RingingAlarmActivity::class.java).apply {
                 intent?.extras?.let { putExtras(it) }
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                // Isolate the full-screen alarm from the normal app task. When the
+                // user dismisses it, Android returns to the launcher, not MainActivity.
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
