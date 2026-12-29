@@ -16,6 +16,8 @@ object AlarmScheduler {
     const val EXTRA_FADE = "alarm_fade"
     const val EXTRA_VIBRATE = "alarm_vibrate"
     const val EXTRA_SNOOZE = "snooze_minutes"
+    const val EXTRA_HOUR = "alarm_hour"
+    const val EXTRA_MINUTE = "alarm_minute"
 
     fun schedule(context: Context, id: Long, hour: Int, minute: Int, days: List<Boolean>,
                  label: String, tone: String, toneTitle: String, volume: Int,
@@ -23,6 +25,7 @@ object AlarmScheduler {
         val at = nextTime(hour, minute, days)
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra(EXTRA_ID, id); putExtra(EXTRA_LABEL, label)
+            putExtra(EXTRA_HOUR, hour); putExtra(EXTRA_MINUTE, minute)
             putExtra(EXTRA_TONE, tone); putExtra(EXTRA_TONE_TITLE, toneTitle)
             putExtra(EXTRA_VOLUME, volume); putExtra(EXTRA_FADE, fade)
             putExtra(EXTRA_VIBRATE, vibrate); putExtra(EXTRA_SNOOZE, snoozeMinutes)
