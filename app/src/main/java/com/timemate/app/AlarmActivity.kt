@@ -186,7 +186,7 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
         super.dispatchDraw(canvas)
         // NumberPicker updates value as each item crosses the center. Drawing this
         // value last guarantees the newly centered number is always 50dp and bold.
-        val shown=getFormatter()?.format(value) ?: String.format(Locale.US,"%02d",value)
+        val shown=String.format(Locale.US,"%02d",value)
         val metrics=selectedPaint.fontMetrics
         val baseline=height/2f-(metrics.ascent+metrics.descent)/2f
         canvas.drawText(shown,width/2f,baseline,selectedPaint)
