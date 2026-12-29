@@ -14,6 +14,12 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import org.json.JSONArray
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -42,6 +48,24 @@ data class HomeItem(
 
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var activeAlarmCount by remember { mutableIntStateOf(0) }
+    fun refreshActiveAlarms() {
+        val raw = context.getSharedPreferences("timemate_alarms", 0).getString("items", "[]") ?: "[]"
+        activeAlarmCount = runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
+        }.getOrDefault(0)
+    }
+    DisposableEffect(lifecycleOwner) {
+        refreshActiveAlarms()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshActiveAlarms()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val items = listOf(
         HomeItem("بیدارباش", Icons.Rounded.Alarm, "alarm"),
         HomeItem("یادآور", Icons.Rounded.Notifications, "reminder"),
@@ -114,6 +138,20 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     modifier = Modifier.fillMaxWidth().height(130.dp),
                     onClick = { onNavigate(item.route) }
                 ) {
+                    Box(Modifier.fillMaxSize()) {
+                    if (item.route == "alarm" && activeAlarmCount > 0) {
+                        Row(
+                            modifier = Modifier.align(Alignment.TopEnd)
+                                .background(Color(0xFFF7F0E2), RoundedCornerShape(20.dp))
+                                .border(1.dp, Color(0xFFB89453), RoundedCornerShape(20.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Alarm, contentDescription = null, tint = Color(0xFF9A773C), modifier = Modifier.size(12.dp))
+                            Text("$activeAlarmCount فعال", color = Color(0xFF765A2D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -133,6 +171,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                             color = TextPrimary,
                             textAlign = TextAlign.Center
                         )
+                    }
                     }
                 }
             }
@@ -155,8 +194,8 @@ private fun HomeMenuCard(
             .clip(outerShape)
             .background(Color.White)
             .border(2.dp, Color(0xFF171717), outerShape)
-            .padding(5.dp)
             .clickable(onClick = onClick)
+            .padding(5.dp)
     ) {
         Box(
             modifier = Modifier
