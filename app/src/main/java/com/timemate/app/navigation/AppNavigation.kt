@@ -6,7 +6,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.timemate.app.ui.screens.AlarmScreen
 import com.timemate.app.ui.screens.HomeScreen
-import com.timemate.app.ui.screens.StopwatchScreen\nimport com.timemate.app.ui.screens.WorldClockScreen
+import com.timemate.app.ui.screens.StopwatchScreen
+import com.timemate.app.ui.screens.WorldClockScreen
 
 @Composable
 fun AppNavigation() {
@@ -26,9 +27,9 @@ fun AppNavigation() {
         composable("stopwatch") {
             StopwatchScreen(onBack = { navController.popBackStack() })
         }
-        composable("reminder") { HomeScreen(onNavigate = {}) }
-        composable("medicine") { HomeScreen(onNavigate = {}) }
-        composable("worldclock") { HomeScreen(onNavigate = {}) }
-        composable("assistant") { HomeScreen(onNavigate = {}) }
+        composable("reminder") { HomeScreen(onNavigate = { route -> navController.navigate(route) { launchSingleTop = true } }) }
+        composable("medicine") { HomeScreen(onNavigate = { route -> navController.navigate(route) { launchSingleTop = true } }) }
+        composable("worldclock") { WorldClockScreen(onBack = { navController.popBackStack() }) }
+        composable("assistant") { HomeScreen(onNavigate = { route -> navController.navigate(route) { launchSingleTop = true } }) }
     }
 }
