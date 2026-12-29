@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalContext\nimport androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -136,20 +136,28 @@ fun StopwatchScreen(onBack: () -> Unit) {
             }
         }
         if (countdownMode && !running && remainingMs >= 0L) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             Text("تنظیم زمان", color = TimerInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                TimeAdjuster("دقیقه", (countdownMs / 60_000).toInt(), { delta ->
-                    countdownMs = (countdownMs + delta * 60_000L).coerceIn(1_000L, 99 * 60_000L)
-                    remainingMs = countdownMs
-                }, TimerMint)
-                Text(":", color = TimerInk, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                TimeAdjuster("ثانیه", ((countdownMs / 1_000) % 60).toInt(), { delta ->
-                    countdownMs = (countdownMs + delta * 1_000L).coerceIn(1_000L, 99 * 60_000L)
-                    remainingMs = countdownMs
-                }, TimerMint)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().height(148.dp)
+                    .background(Color.White, RoundedCornerShape(24.dp))
+                    .border(1.5.dp, Color(0xFFD8E8E3), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CountdownWheel("ساعت", (countdownMs / 3_600_000L).toInt(), 23, TimerMint) { value ->
+                    countdownMs = value * 3_600_000L + countdownMs % 3_600_000L; remainingMs = countdownMs
+                }
+                CountdownWheel("دقیقه", ((countdownMs / 60_000L) % 60).toInt(), 59, TimerMint) { value ->
+                    countdownMs = countdownMs / 3_600_000L * 3_600_000L + value * 60_000L + countdownMs % 60_000L; remainingMs = countdownMs
+                }
+                CountdownWheel("ثانیه", ((countdownMs / 1_000L) % 60).toInt(), 59, TimerMint) { value ->
+                    countdownMs = countdownMs / 60_000L * 60_000L + value * 1_000L; remainingMs = countdownMs
+                }
             }
+            Text("برای تنظیم، اعداد را به بالا یا پایین اسکرول کن", color = Color(0xFF858595), fontSize = 11.sp)
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -160,10 +168,10 @@ fun StopwatchScreen(onBack: () -> Unit) {
             TimerAction(if (running) "توقف" else "شروع", if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, accent, Modifier.weight(1.35f)) {
                 if (running) {
                     running = false
-                    if (countdownMode) countdownMs = remainingMs.coerceAtLeast(1_000L)
+                    if (countdownMode) countdownMs = remainingMs.coerceAtLeast(0L)
                 } else {
                     if (countdownMode) {
-                        if (remainingMs < 0L) remainingMs = 0L
+                        if (remainingMs <= 0L) remainingMs = countdownMs.coerceAtLeast(1_000L)
                         endAt = SystemClock.elapsedRealtime() + remainingMs
                     }
                     running = true
@@ -203,3 +211,39 @@ private fun TimerAction(label: String, icon: androidx.compose.ui.graphics.vector
         Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
+@Composable
+private fun CountdownWheel(label: String, value: Int, maxValue: Int, accent: Color, onValue: (Int) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(88.dp)) {
+        Text(label, color = Color(0xFF777787), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        AndroidView(
+            factory = { context ->
+                android.widget.NumberPicker(context).apply {
+                    minValue = 0; maxValue = maxValue; wrapSelectorWheel = true
+                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    setOnValueChangedListener { _, _, next -> onValue(next) }
+                    try {
+                        val divider = android.widget.NumberPicker::class.java.getDeclaredField("mSelectionDivider")
+                        divider.isAccessible = true
+                        divider.set(this, android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                    } catch (_: Exception) {}
+                }
+            },
+            update = { picker ->
+                picker.maxValue = maxValue
+                if (picker.value != value) picker.value = value
+                picker.setOnValueChangedListener { _, _, next -> onValue(next) }
+                for (i in 0 until picker.childCount) {
+                    val child = picker.getChildAt(i)
+                    if (child is android.widget.EditText) {
+                        child.setTextColor(android.graphics.Color.rgb(25, 165, 139))
+                        child.textSize = 27f
+                        child.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        child.gravity = android.view.Gravity.CENTER
+                    }
+                }
+            },
+            modifier = Modifier.width(82.dp).height(104.dp)
+        )
+    }
+}
+\n
