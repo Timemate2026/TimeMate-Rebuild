@@ -219,7 +219,7 @@ private fun CountdownWheel(label: String, value: Int, maxValue: Int, accent: Col
         AndroidView(
             factory = { context ->
                 android.widget.NumberPicker(context).apply {
-                    minValue = 0; maxValue = maxValue; wrapSelectorWheel = true
+                    setMinValue(0); setMaxValue(maxValue); wrapSelectorWheel = true
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                     setOnValueChangedListener { _, _, next -> onValue(next) }
                     try {
@@ -230,7 +230,7 @@ private fun CountdownWheel(label: String, value: Int, maxValue: Int, accent: Col
                 }
             },
             update = { picker ->
-                picker.maxValue = maxValue
+                picker.setMaxValue(maxValue)
                 if (picker.value != value) picker.setValue(value)
                 picker.setOnValueChangedListener { _, _, next -> onValue(next) }
                 for (i in 0 until picker.childCount) {
