@@ -50,21 +50,29 @@ data class HomeItem(
 fun HomeScreen(onNavigate: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val alarmPrefs = remember(context) { context.getSharedPreferences("timemate_alarms", 0) }
     var activeAlarmCount by remember { mutableIntStateOf(0) }
     fun refreshActiveAlarms() {
-        val raw = context.getSharedPreferences("timemate_alarms", 0).getString("items", "[]") ?: "[]"
+        val raw = alarmPrefs.getString("items", "[]") ?: "[]"
         activeAlarmCount = runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
         }.getOrDefault(0)
     }
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, alarmPrefs) {
         refreshActiveAlarms()
+        val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "items") refreshActiveAlarms()
+        }
+        alarmPrefs.registerOnSharedPreferenceChangeListener(preferenceListener)
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) refreshActiveAlarms()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            alarmPrefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
     val items = listOf(
         HomeItem("بیدارباش", Icons.Rounded.Alarm, "alarm"),
@@ -140,16 +148,15 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 ) {
                     Box(Modifier.fillMaxSize()) {
                     if (item.route == "alarm" && activeAlarmCount > 0) {
-                        Row(
+                        Box(
                             modifier = Modifier.align(Alignment.TopEnd)
-                                .background(Color(0xFFF7F0E2), RoundedCornerShape(20.dp))
-                                .border(1.dp, Color(0xFFB89453), RoundedCornerShape(20.dp))
+                                .sizeIn(minWidth = 27.dp, minHeight = 27.dp)
+                                .background(Color(0xFFF7F0E2), RoundedCornerShape(50))
+                                .border(1.dp, Color(0xFFB89453), RoundedCornerShape(50))
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Alarm, contentDescription = null, tint = Color(0xFF9A773C), modifier = Modifier.size(12.dp))
-                            Text("$activeAlarmCount فعال", color = Color(0xFF765A2D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("$activeAlarmCount", color = Color(0xFF765A2D), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                     Column(
