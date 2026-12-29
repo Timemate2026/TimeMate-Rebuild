@@ -191,11 +191,14 @@ private class AccessibleNumberPicker(context:Context):NumberPicker(context){
         val shown=String.format(Locale.US,"%02d",value)
         val metrics=selectedPaint.fontMetrics
         val baseline=height/2f-(metrics.ascent+metrics.descent)/2f
-        canvas.drawText(shown,width/2f,baseline,selectedPaint)
         val density=resources.displayMetrics.density
         val maskSize=30f*density
-        val maskTop=height/2f+28f*density
+        // Place the 30dp mask immediately below the centered 50dp value,
+        // covering the next small wheel number in both hour and minute pickers.
+        val maskTop=height/2f+24f*density
         canvas.drawRect(width/2f-maskSize/2f,maskTop,width/2f+maskSize/2f,maskTop+maskSize,lowerNumberMask)
+        // Redraw the selected value last so the mask never covers its glyph.
+        canvas.drawText(shown,width/2f,baseline,selectedPaint)
     }
 
     override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
