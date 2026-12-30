@@ -26,7 +26,7 @@ class MedicineRingingActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){
   super.onCreate(savedInstanceState)
   if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true)}else window.addFlags(524288 or 2097152)
-  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
+  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
   val id=intent.getStringExtra("id")?:run{finish();return}
   val x=MedicineStore.all(this).firstOrNull{it.id==id}?:run{finish();return}
   startMedicineSound()
