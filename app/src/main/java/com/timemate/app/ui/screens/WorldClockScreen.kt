@@ -37,24 +37,60 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private data class WorldCity(val city: String, val country: String, val zone: String, val aliases: List<String>)
+private data class WorldCity(val city: String, val country: String, val zone: String, val flag: String, val aliases: List<String>)
 
 private val worldCities = listOf(
-    WorldCity("تهران", "ایران", "Asia/Tehran", listOf("tehran","iran","تهران","ایران")),
-    WorldCity("دبی", "امارات", "Asia/Dubai", listOf("dubai","uae","دبی","دوبی","امارات")),
-    WorldCity("استانبول", "ترکیه", "Europe/Istanbul", listOf("istanbul","turkey","ترکیه","استانبول")),
-    WorldCity("لندن", "بریتانیا", "Europe/London", listOf("london","uk","england","لندن","انگلستان","بریتانیا")),
-    WorldCity("دوبلین", "ایرلند", "Europe/Dublin", listOf("dublin","ireland","دوبلین","ایرلند")),
-    WorldCity("پاریس", "فرانسه", "Europe/Paris", listOf("paris","france","پاریس","فرانسه")),
-    WorldCity("برلین", "آلمان", "Europe/Berlin", listOf("berlin","germany","برلین","آلمان")),
-    WorldCity("نیویورک", "آمریکا", "America/New_York", listOf("new york","usa","america","نیویورک","آمریکا")),
-    WorldCity("لس‌آنجلس", "آمریکا", "America/Los_Angeles", listOf("los angeles","la","لس آنجلس","لس‌آنجلس")),
-    WorldCity("تورنتو", "کانادا", "America/Toronto", listOf("toronto","canada","تورنتو","کانادا")),
-    WorldCity("توکیو", "ژاپن", "Asia/Tokyo", listOf("tokyo","japan","توکیو","ژاپن")),
-    WorldCity("سئول", "کره جنوبی", "Asia/Seoul", listOf("seoul","south korea","سئول","کره جنوبی")),
-    WorldCity("سیدنی", "استرالیا", "Australia/Sydney", listOf("sydney","australia","سیدنی","استرالیا")),
-    WorldCity("مسکو", "روسیه", "Europe/Moscow", listOf("moscow","russia","مسکو","روسیه")),
-    WorldCity("ریاض", "عربستان", "Asia/Riyadh", listOf("riyadh","saudi","ریاض","عربستان"))
+    WorldCity("تهران", "ایران", "Asia/Tehran", "🇮🇷", listOf("tehran","iran","تهران","ایران")),
+    WorldCity("مشهد", "ایران", "Asia/Tehran", "🇮🇷", listOf("mashhad","مشهد")),
+    WorldCity("دبی", "امارات", "Asia/Dubai", "🇦🇪", listOf("dubai","uae","دبی","دوبی","امارات")),
+    WorldCity("ابوظبی", "امارات", "Asia/Dubai", "🇦🇪", listOf("abu dhabi","ابوظبی")),
+    WorldCity("استانبول", "ترکیه", "Europe/Istanbul", "🇹🇷", listOf("istanbul","turkey","ترکیه","استانبول")),
+    WorldCity("آنکارا", "ترکیه", "Europe/Istanbul", "🇹🇷", listOf("ankara","آنکارا")),
+    WorldCity("لندن", "بریتانیا", "Europe/London", "🇬🇧", listOf("london","uk","england","لندن","انگلستان","بریتانیا")),
+    WorldCity("منچستر", "بریتانیا", "Europe/London", "🇬🇧", listOf("manchester","منچستر")),
+    WorldCity("دوبلین", "ایرلند", "Europe/Dublin", "🇮🇪", listOf("dublin","ireland","دوبلین","ایرلند")),
+    WorldCity("پاریس", "فرانسه", "Europe/Paris", "🇫🇷", listOf("paris","france","پاریس","فرانسه")),
+    WorldCity("مارسی", "فرانسه", "Europe/Paris", "🇫🇷", listOf("marseille","مارسی")),
+    WorldCity("برلین", "آلمان", "Europe/Berlin", "🇩🇪", listOf("berlin","germany","برلین","آلمان")),
+    WorldCity("مونیخ", "آلمان", "Europe/Berlin", "🇩🇪", listOf("munich","muenchen","مونیخ")),
+    WorldCity("فرانکفورت", "آلمان", "Europe/Berlin", "🇩🇪", listOf("frankfurt","فرانکفورت")),
+    WorldCity("رم", "ایتالیا", "Europe/Rome", "🇮🇹", listOf("rome","italy","رم","ایتالیا")),
+    WorldCity("میلان", "ایتالیا", "Europe/Rome", "🇮🇹", listOf("milan","میلان")),
+    WorldCity("مادرید", "اسپانیا", "Europe/Madrid", "🇪🇸", listOf("madrid","spain","مادرید","اسپانیا")),
+    WorldCity("آمستردام", "هلند", "Europe/Amsterdam", "🇳🇱", listOf("amsterdam","netherlands","آمستردام","هلند")),
+    WorldCity("زوریخ", "سوئیس", "Europe/Zurich", "🇨🇭", listOf("zurich","switzerland","زوریخ","سوئیس")),
+    WorldCity("وین", "اتریش", "Europe/Vienna", "🇦🇹", listOf("vienna","austria","وین","اتریش")),
+    WorldCity("مسکو", "روسیه", "Europe/Moscow", "🇷🇺", listOf("moscow","russia","مسکو","روسیه")),
+    WorldCity("کی‌یف", "اوکراین", "Europe/Kyiv", "🇺🇦", listOf("kyiv","kiev","کی‌یف")),
+    WorldCity("نیویورک", "آمریکا", "America/New_York", "🇺🇸", listOf("new york","usa","america","نیویورک","آمریکا")),
+    WorldCity("واشنگتن", "آمریکا", "America/New_York", "🇺🇸", listOf("washington","واشنگتن")),
+    WorldCity("لس‌آنجلس", "آمریکا", "America/Los_Angeles", "🇺🇸", listOf("los angeles","la","لس آنجلس","لس‌آنجلس")),
+    WorldCity("شیکاگو", "آمریکا", "America/Chicago", "🇺🇸", listOf("chicago","شیکاگو")),
+    WorldCity("دنور", "آمریکا", "America/Denver", "🇺🇸", listOf("denver","دنور")),
+    WorldCity("تورنتو", "کانادا", "America/Toronto", "🇨🇦", listOf("toronto","canada","تورنتو","کانادا")),
+    WorldCity("ونکوور", "کانادا", "America/Vancouver", "🇨🇦", listOf("vancouver","ونکوور")),
+    WorldCity("مکزیکوسیتی", "مکزیک", "America/Mexico_City", "🇲🇽", listOf("mexico city","mexico","مکزیکوسیتی","مکزیک")),
+    WorldCity("سائوپائولو", "برزیل", "America/Sao_Paulo", "🇧🇷", listOf("sao paulo","brazil","سائوپائولو","برزیل")),
+    WorldCity("بوئنوس‌آیرس", "آرژانتین", "America/Argentina/Buenos_Aires", "🇦🇷", listOf("buenos aires","argentina","بوئنوس آیرس","آرژانتین")),
+    WorldCity("توکیو", "ژاپن", "Asia/Tokyo", "🇯🇵", listOf("tokyo","japan","توکیو","ژاپن")),
+    WorldCity("اوساکا", "ژاپن", "Asia/Tokyo", "🇯🇵", listOf("osaka","اوساکا")),
+    WorldCity("سئول", "کره جنوبی", "Asia/Seoul", "🇰🇷", listOf("seoul","south korea","سئول","کره جنوبی")),
+    WorldCity("پکن", "چین", "Asia/Shanghai", "🇨🇳", listOf("beijing","peking","china","پکن","چین")),
+    WorldCity("شانگهای", "چین", "Asia/Shanghai", "🇨🇳", listOf("shanghai","شانگهای")),
+    WorldCity("هنگ‌کنگ", "هنگ‌کنگ", "Asia/Hong_Kong", "🇭🇰", listOf("hong kong","هنگ کنگ","هنگ‌کنگ")),
+    WorldCity("سنگاپور", "سنگاپور", "Asia/Singapore", "🇸🇬", listOf("singapore","سنگاپور")),
+    WorldCity("بانکوک", "تایلند", "Asia/Bangkok", "🇹🇭", listOf("bangkok","thailand","بانکوک","تایلند")),
+    WorldCity("دهلی", "هند", "Asia/Kolkata", "🇮🇳", listOf("delhi","india","دهلی","هند")),
+    WorldCity("بمبئی", "هند", "Asia/Kolkata", "🇮🇳", listOf("mumbai","bombay","بمبئی")),
+    WorldCity("کوالالامپور", "مالزی", "Asia/Kuala_Lumpur", "🇲🇾", listOf("kuala lumpur","malaysia","کوالالامپور","مالزی")),
+    WorldCity("جاکارتا", "اندونزی", "Asia/Jakarta", "🇮🇩", listOf("jakarta","indonesia","جاکارتا","اندونزی")),
+    WorldCity("ریاض", "عربستان", "Asia/Riyadh", "🇸🇦", listOf("riyadh","saudi","ریاض","عربستان")),
+    WorldCity("دوحه", "قطر", "Asia/Qatar", "🇶🇦", listOf("doha","qatar","دوحه","قطر")),
+    WorldCity("قاهره", "مصر", "Africa/Cairo", "🇪🇬", listOf("cairo","egypt","قاهره","مصر")),
+    WorldCity("ژوهانسبورگ", "آفریقای جنوبی", "Africa/Johannesburg", "🇿🇦", listOf("johannesburg","south africa","ژوهانسبورگ","آفریقای جنوبی")),
+    WorldCity("سیدنی", "استرالیا", "Australia/Sydney", "🇦🇺", listOf("sydney","australia","سیدنی","استرالیا")),
+    WorldCity("ملبورن", "استرالیا", "Australia/Melbourne", "🇦🇺", listOf("melbourne","ملبورن")),
+    WorldCity("آکلند", "نیوزیلند", "Pacific/Auckland", "🇳🇿", listOf("auckland","new zealand","آکلند","نیوزیلند"))
 )
 
 @Composable
@@ -66,10 +102,10 @@ fun WorldClockScreen(onBack: () -> Unit) {
     val rotation by transition.animateFloat(-7f, 7f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "globeTilt")
     LaunchedEffect(Unit) { while (true) { nowTick = System.currentTimeMillis(); delay(1000) } }
 
-    val normalized = query.trim().lowercase(Locale.ROOT)
+    val normalized = query.trim().lowercase(Locale.ROOT).replace("ي", "ی").replace("ك", "ک")
     val matches = if (normalized.isBlank()) emptyList() else worldCities.filter { city ->
         city.aliases.any { it.lowercase(Locale.ROOT).contains(normalized) } ||
-            city.city.contains(query.trim(), ignoreCase = true) || city.country.contains(query.trim(), ignoreCase = true)
+            city.city.replace("ي", "ی").replace("ك", "ک").contains(normalized, ignoreCase = true) || city.country.replace("ي", "ی").replace("ك", "ک").contains(normalized, ignoreCase = true)
     }
     val phoneTime = remember(nowTick) { ZonedDateTime.now() }
     val timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
@@ -118,50 +154,61 @@ fun WorldClockScreen(onBack: () -> Unit) {
             )
         )
         Spacer(Modifier.height(10.dp))
-        if (normalized.isNotBlank()) {
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(matches, key = { it.zone }) { city ->
-                    val alreadyAdded = selected.any { it.zone == city.zone }
-                    Row(
-                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp))
-                            .border(1.dp, Color(0xFFD8E8E3), RoundedCornerShape(16.dp))
-                            .clickable { if (!alreadyAdded) selected.add(city) }.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.Public, contentDescription = null, tint = Color(0xFF19A58B))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(city.city, color = Color(0xFF202331), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(city.country, color = Color(0xFF858595), fontSize = 12.sp)
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (normalized.isNotBlank()) {
+                item {
+                    Text("نتایج جست‌وجو", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start, color = Color(0xFF202331), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                if (matches.isEmpty()) {
+                    item { Text("نتیجه‌ای پیدا نشد؛ نام شهر را فارسی یا انگلیسی امتحان کن.", color = Color(0xFF858595), modifier = Modifier.padding(vertical = 10.dp)) }
+                } else {
+                    items(matches, key = { it.zone }) { city ->
+                        val alreadyAdded = selected.any { it.zone == city.zone }
+                        Row(
+                            Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp))
+                                .border(1.dp, Color(0xFFD8E8E3), RoundedCornerShape(16.dp))
+                                .clickable { if (!alreadyAdded) selected.add(city) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(city.flag, fontSize = 27.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(city.city, color = Color(0xFF202331), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(city.country, color = Color(0xFF858595), fontSize = 12.sp)
+                            }
+                            Text(if (alreadyAdded) "انتخاب شده" else "افزودن  +", color = Color(0xFF19A58B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text(if (alreadyAdded) "افزوده شد" else "افزودن", color = Color(0xFF19A58B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (matches.isEmpty()) item { Text("شهری با این نام در فهرست فعلی پیدا نشد.", color = Color(0xFF858595), modifier = Modifier.padding(12.dp)) }
             }
-        } else {
-            Text("شهرهای انتخاب‌شده", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start, color = Color(0xFF202331), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Spacer(Modifier.height(4.dp))
+                Text("ساعت‌های انتخاب‌شده", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start, color = Color(0xFF202331), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+            if (selected.isEmpty()) {
+                item { Text("برای افزودن ساعت، شهر موردنظرت را جست‌وجو و انتخاب کن.", color = Color(0xFF858595), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp)) }
+            } else {
                 items(selected, key = { it.zone }) { city ->
-                    val cityTime = ZonedDateTime.now(ZoneId.of(city.zone))
+                    val cityTime = remember(nowTick, city.zone) { ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowTick), ZoneId.of(city.zone)) }
                     Row(
-                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp))
-                            .border(1.3.dp, Color(0xFF19A58B), RoundedCornerShape(18.dp)).padding(14.dp),
+                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp))
+                            .border(1.4.dp, Color(0xFFB99A62), RoundedCornerShape(20.dp)).padding(15.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(city.flag, fontSize = 30.sp)
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(city.city, color = Color(0xFF202331), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Text(city.country, color = Color(0xFF858595), fontSize = 12.sp)
+                            Text(city.zone, color = Color(0xFFB18A4D), fontSize = 10.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(cityTime.format(timeFormat), color = Color(0xFF19A58B), fontSize = 25.sp, fontWeight = FontWeight.Black)
+                            Text(cityTime.format(timeFormat), color = Color(0xFF19A58B), fontSize = 24.sp, fontWeight = FontWeight.Black)
                             Text(cityTime.format(dateFormat), color = Color(0xFF858595), fontSize = 10.sp)
                         }
                         IconButton(onClick = { selected.remove(city) }) { Icon(Icons.Rounded.Close, contentDescription = "حذف شهر", tint = Color(0xFF9B6262)) }
                     }
                 }
-                if (selected.isEmpty()) item { Text("برای دیدن ساعت یک شهر، نام آن را جست‌وجو و انتخاب کن.", color = Color(0xFF858595), fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp)) }
             }
         }
         Spacer(Modifier.height(16.dp))
