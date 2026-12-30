@@ -32,9 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private data class WorldCity(
@@ -111,13 +108,6 @@ private fun worldCityFromZone(id: String): WorldCity {
     return WorldCity(city, country, id, flag, persianCityAliases[id].orEmpty() + listOf(englishCity, englishCountry))
 }
 
-private fun safeWorldZoneId(id: String): ZoneId =
-    try {
-        ZoneId.of(id)
-    } catch (_: Exception) {
-        // java.util.TimeZone safely resolves legacy/alias IDs without crashing the screen.
-        java.util.TimeZone.getTimeZone(id).toZoneId()
-    }
 
 private val worldCities: List<WorldCity> by lazy {
     java.util.TimeZone.getAvailableIDs()
@@ -139,9 +129,8 @@ fun WorldClockScreen(onBack: () -> Unit) {
             .map(::normalizeWorldSearch)
         searchable.any { it.contains(normalized) || normalized.contains(it) && it.length > 2 }
     }.take(100)
-    val phoneTime = remember(nowTick) { ZonedDateTime.now() }
-    val timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
-    val dateFormat = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.US)
+    val phoneTime = remember(nowTick) { java.text.SimpleDateFormat("HH:mm:ss", Locale.US).apply { timeZone = java.util.TimeZone.getDefault() }.format(java.util.Date(nowTick)) }
+    val phoneDate = remember(nowTick) { java.text.SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).apply { timeZone = java.util.TimeZone.getDefault() }.format(java.util.Date(nowTick)) }
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFFF8F8FC)).padding(horizontal = 20.dp),
@@ -162,9 +151,9 @@ fun WorldClockScreen(onBack: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text("ساعت دستگاه شما", color = Color(0xFF777787), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text(phoneTime.format(timeFormat), color = Color(0xFF202331), fontSize = 38.sp, fontWeight = FontWeight.Black)
-                Text(phoneTime.format(dateFormat), color = Color(0xFF8A8790), fontSize = 12.sp)
-                Text(ZoneId.systemDefault().id, color = Color(0xFFB18A4D), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(phoneTime, color = Color(0xFF202331), fontSize = 38.sp, fontWeight = FontWeight.Black)
+                Text(phoneDate, color = Color(0xFF8A8790), fontSize = 12.sp)
+                Text(java.util.TimeZone.getDefault().id, color = Color(0xFFB18A4D), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         Spacer(Modifier.height(22.dp))
@@ -208,7 +197,6 @@ fun WorldClockScreen(onBack: () -> Unit) {
                                 Text(city.city, color = Color(0xFF202331), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(city.country, color = Color(0xFF858595), fontSize = 12.sp)
                             }
-                            Text(if (alreadyAdded) "انتخاب شده" else "افزودن  +", color = Color(0xFF19A58B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -221,7 +209,13 @@ fun WorldClockScreen(onBack: () -> Unit) {
                 item { Text("برای افزودن ساعت، شهر موردنظرت را جست‌وجو و انتخاب کن.", color = Color(0xFF858595), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp)) }
             } else {
                 items(selected, key = { it.city + it.zone }) { city ->
-                    val cityTime = remember(nowTick, city.zone) { ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowTick), safeWorldZoneId(city.zone)) }
+                    val cityTime = remember(nowTick, city.zone) {
+                        val zone = java.util.TimeZone.getTimeZone(city.zone)
+                        val instant = java.util.Date(nowTick)
+                        val time = java.text.SimpleDateFormat("HH:mm:ss", Locale.US).apply { timeZone = zone }.format(instant)
+                        val date = java.text.SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).apply { timeZone = zone }.format(instant)
+                        time to date
+                    }
                     Row(
                         Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp))
                             .border(1.4.dp, Color(0xFFB99A62), RoundedCornerShape(20.dp)).padding(15.dp),
@@ -235,8 +229,8 @@ fun WorldClockScreen(onBack: () -> Unit) {
                             Text(city.zone, color = Color(0xFFB18A4D), fontSize = 10.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(cityTime.format(timeFormat), color = Color(0xFF19A58B), fontSize = 24.sp, fontWeight = FontWeight.Black)
-                            Text(cityTime.format(dateFormat), color = Color(0xFF858595), fontSize = 10.sp)
+                            Text(cityTime.first, color = Color(0xFF19A58B), fontSize = 24.sp, fontWeight = FontWeight.Black)
+                            Text(cityTime.second, color = Color(0xFF858595), fontSize = 10.sp)
                         }
                         IconButton(onClick = { selected.remove(city) }) { Icon(Icons.Rounded.Close, contentDescription = "حذف شهر", tint = Color(0xFF9B6262)) }
                     }
