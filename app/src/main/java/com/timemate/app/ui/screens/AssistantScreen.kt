@@ -93,6 +93,33 @@ fun AssistantScreen(
         val commandText = if (wasPending) "$prefix $text" else text
         pendingCommandPrefix = null
         val normalized = normalizeAssistantText(commandText)
+
+        // Conversation controls are handled before app-feature command parsing.
+        if (listOf("توقف", "مکث", "فعلا گوش نده", "گوش دادن رو متوقف کن").any { normalized == it || normalized.startsWith(it + " ") }) {
+            stopSession()
+            speak("باشه، فعلاً گوش‌دادن رو متوقف کردم. هر وقت گفتی ادامه، دوباره آماده می‌شم.")
+            return
+        }
+        if (listOf("ادامه", "ادامه بده", "دوباره گوش کن", "از سر بگیر").any { normalized == it || normalized.startsWith(it + " ") }) {
+            pendingCommandPrefix = null
+            continuous = true
+            wakeCommandPending = false
+            speak("حتماً، ادامه می‌دم. گوشم با توئه.")
+            handler.postDelayed({ startRecognition() }, 500)
+            return
+        }
+        if (listOf("لغو", "بیخیال", "بی خیال", "منصرف شدم", "لغوش کن").any { normalized == it || normalized.startsWith(it + " ") }) {
+            pendingCommandPrefix = null
+            wakeCommandPending = false
+            speak("باشه، درخواست قبلی لغو شد.")
+            return
+        }
+        if (normalized == "ویرایش" || normalized.startsWith("ویرایش ")) {
+            pendingCommandPrefix = null
+            speak("برای ویرایش، بگو کدوم مورد رو می‌خوای تغییر بدی؛ آلارم، یادآور یا برنامه دارویی؟")
+            return
+        }
+
         val startVerb = listOf("شروع", "فعال", "روشن", "اجرا", "بزن", "راه بنداز", "راه‌انداز").any { normalized.contains(it) }
         val wantsStopwatch = normalized.contains("کرنومتر") || normalized.contains("زمان سنج") || normalized.contains("زمان‌سنج")
         if (wantsStopwatch && startVerb) {
