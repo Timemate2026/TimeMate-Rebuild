@@ -38,7 +38,7 @@ private val BG=Color(0xFFF5F4EE);private val INK=Color(0xFF203A37);private val J
  if(history){if(hist.isEmpty())EmptyMed("هنوز سابقه‌ای ثبت نشده","با انتخاب «مصرف شد» تاریخچه اینجا ثبت می‌شود")else LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp)){items(hist, key = { it.id }){h->Column(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(16.dp)).border(1.dp,SOFT,RoundedCornerShape(16.dp)).padding(14.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(h.medicineName,fontSize=17.sp,fontWeight=FontWeight.Bold,color=INK,modifier=Modifier.weight(1f));Text(if(h.status=="taken")"مصرف شد" else "رد شد",color=if(h.status=="taken")JADE else COPPER,fontWeight=FontWeight.Bold)};Text(h.dose,color=MUTED);Text(formatJalaliDate(h.actionAt)+" • "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(h.actionAt)),color=INK,fontWeight=FontWeight.SemiBold)}}}}
  else if(meds.isEmpty())EmptyMed("هنوز دارویی ثبت نکردی","برای افزودن اولین دارو دکمه + را لمس کن")
  else{Row(verticalAlignment=Alignment.CenterVertically){Text("داروهای ثبت‌شده",fontSize=18.sp,fontWeight=FontWeight.Bold,color=INK);Spacer(Modifier.weight(1f));Text(meds.count{it.enabled}.toString()+" فعال",color=JADE,fontWeight=FontWeight.Bold)}
- Spacer(Modifier.height(10.dp));LazyColumn(verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(bottom=90.dp)){items(meds, key = { it.id }){m->Column{Column(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(18.dp)).border(1.dp,SOFT,RoundedCornerShape(18.dp)).padding(14.dp)){Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(m.name,fontSize=18.sp,fontWeight=FontWeight.ExtraBold,color=INK);Text(m.dose,color=MUTED)};Switch(m.enabled,{MedicineStore.put(c,m.copy(enabled=it));reload()},colors=SwitchDefaults.colors(checkedTrackColor=JADE))};Text("شروع: "+formatJalaliDate(m.startAt)+" • "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(m.startAt)),color=JADE,fontWeight=FontWeight.Bold);Text("هر "+if(m.intervalMinutes%60==0)(m.intervalMinutes/60).toString()+" ساعت" else m.intervalMinutes.toString()+" دقیقه",color=MUTED);Text("مصرف ثبت‌شده: "+MedicineStore.taken(c,m.id),color=COPPER,fontWeight=FontWeight.Bold)}
+ Spacer(Modifier.height(10.dp));LazyColumn(verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(bottom=90.dp)){items(meds, key = { it.id }){m->Column{Column(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(18.dp)).border(1.dp,SOFT,RoundedCornerShape(18.dp)).padding(14.dp)){Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(m.name,fontSize=18.sp,fontWeight=FontWeight.ExtraBold,color=INK);Text(m.dose,color=MUTED)};Switch(m.enabled,{MedicineStore.put(c,m.copy(enabled=it));reload()},colors=SwitchDefaults.colors(checkedTrackColor=JADE))};Text("شروع: "+formatJalaliDate(m.startAt)+" • "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(m.startAt)),color=JADE,fontWeight=FontWeight.Bold);Text("هر "+intervalLabel(m.intervalMinutes),color=MUTED);Text("مصرف ثبت‌شده: "+MedicineStore.taken(c,m.id),color=COPPER,fontWeight=FontWeight.Bold)}
  Row(Modifier.align(Alignment.CenterHorizontally).background(SOFT,RoundedCornerShape(bottomStart=12.dp,bottomEnd=12.dp)).padding(5.dp)){Text("ویرایش",Modifier.clickable{editing=m;editor=true}.padding(9.dp),color=JADE,fontWeight=FontWeight.Bold);Text("حذف",Modifier.clickable{MedicineStore.delete(c,m.id);reload()}.padding(9.dp),color=Color.Red,fontWeight=FontWeight.Bold)}
  }}}
  }
@@ -56,7 +56,7 @@ private val BG=Color(0xFFF5F4EE);private val INK=Color(0xFF203A37);private val J
  AlertDialog(onDismissRequest=close,containerColor=Color(0xFFFFFEFA),title={Text(if(old==null)"ثبت برنامه دارویی" else "ویرایش دارو",color=INK,fontWeight=FontWeight.ExtraBold)},text={Column(Modifier.fillMaxWidth().heightIn(max=570.dp)){
  OutlinedTextField(name,{name=it},label={Text("نام دارو")},singleLine=true,modifier=Modifier.fillMaxWidth());OutlinedTextField(dose,{dose=it},label={Text("مقدار مصرف")},singleLine=true,modifier=Modifier.fillMaxWidth())
  Text("تاریخ و ساعت شروع",color=JADE,fontWeight=FontWeight.Bold);Row{OutlinedButton({pickDate=true},Modifier.weight(1f)){Text(date,color=INK)};OutlinedButton({pickTime=true},Modifier.weight(1f)){Text(time,color=INK)}}
- Text("فاصله تکرار",color=JADE,fontWeight=FontWeight.Bold);Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf(30,60,120,240,480,720).forEach{FilterChip(interval==it,{interval=it},{Text(if(it<60)"30 دقیقه" else (it/60).toString()+" ساعت")})}}
+ Text("فاصله تکرار",color=JADE,fontWeight=FontWeight.Bold);Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf(30,60,120,240,480,720).forEach{FilterChip(interval==it,{interval=it},{Text(intervalLabel(it))})}}
  OutlinedTextField(interval.toString(),{it.toIntOrNull()?.let{v->if(v in 1..10080)interval=v}},label={Text("فاصله دلخواه به دقیقه")},singleLine=true,modifier=Modifier.fillMaxWidth())
  Text("شرایط پایان",color=JADE,fontWeight=FontWeight.Bold);listOf("توقف دستی","پس از تعداد مصرف","در تاریخ مشخص").forEachIndexed{i,s->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(mode==i,{mode=i});Text(s,color=INK)}}
  if(mode==1)OutlinedTextField(count.toString(),{it.toIntOrNull()?.let{v->count=v.coerceIn(1,999)}},label={Text("تعداد نوبت مصرف")},singleLine=true)
@@ -66,4 +66,39 @@ private val BG=Color(0xFFF5F4EE);private val INK=Color(0xFF203A37);private val J
  if(error)Text("نام دارو و زمان شروع معتبر را وارد کن.",color=Color.Red)
  }},confirmButton={TextButton(onClick={cal.set(Calendar.SECOND,0);if(name.isBlank()||cal.timeInMillis<=System.currentTimeMillis())error=true else{end.set(Calendar.HOUR_OF_DAY,23);end.set(Calendar.MINUTE,59);save(MedicineItem(old?.id?:MedicineStore.id(),name.trim(),dose.trim(),cal.timeInMillis,interval,mode,count,if(mode==2)end.timeInMillis else 0L,vol.toInt(),snooze,true))}}){Text("ذخیره",color=JADE,fontWeight=FontWeight.Bold)}},dismissButton={TextButton(close){Text("انصراف",color=MUTED)}})
 }
-@Composable private fun WheelTime(h0:Int,m0:Int,close:()->Unit,done:(Int,Int)->Unit){var h by remember{mutableIntStateOf(h0)};var m by remember{mutableIntStateOf(m0)};AlertDialog(onDismissRequest=close,title={Text("انتخاب ساعت")},text={Row(horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()){AndroidView({ctx->NumberPicker(ctx).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;value=h;setFormatter{String.format(Locale.US,"%02d",it)};setOnValueChangedListener{_,_,v->h=v}}},Modifier.width(85.dp).height(145.dp),update={it.value=h});Text(":",fontSize=26.sp);AndroidView({ctx->NumberPicker(ctx).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;value=m;setFormatter{String.format(Locale.US,"%02d",it)};setOnValueChangedListener{_,_,v->m=v}}},Modifier.width(85.dp).height(145.dp),update={it.value=m})}},confirmButton={TextButton({done(h,m)}){Text("تأیید")}},dismissButton={TextButton(close){Text("انصراف")}})}
+private fun intervalLabel(minutes:Int):String = if(minutes%60==0) "${minutes/60} ساعت" else "${minutes} دقیقه"
+
+@Composable
+private fun WheelTime(h0:Int,m0:Int,close:()->Unit,done:(Int,Int)->Unit) {
+ var hour by remember { mutableIntStateOf(h0) }
+ var minute by remember { mutableIntStateOf(m0) }
+ AlertDialog(
+  onDismissRequest=close,
+  title={ Text("انتخاب ساعت") },
+  text={
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+    AndroidView(
+     factory={ctx -> NumberPicker(ctx).apply {
+      minValue=0; maxValue=23; wrapSelectorWheel=true; value=hour
+      setFormatter { String.format(Locale.US,"%02d",it) }
+      setOnValueChangedListener { _,_,v -> hour=v }
+     }},
+     modifier=Modifier.width(85.dp).height(145.dp),
+     update={it.value=hour}
+    )
+    Text(":",fontSize=26.sp)
+    AndroidView(
+     factory={ctx -> NumberPicker(ctx).apply {
+      minValue=0; maxValue=59; wrapSelectorWheel=true; value=minute
+      setFormatter { String.format(Locale.US,"%02d",it) }
+      setOnValueChangedListener { _,_,v -> minute=v }
+     }},
+     modifier=Modifier.width(85.dp).height(145.dp),
+     update={it.value=minute}
+    )
+   }
+  },
+  confirmButton={ TextButton(onClick={done(hour,minute)}) { Text("تأیید") } },
+  dismissButton={ TextButton(onClick=close) { Text("انصراف") } }
+ )
+}
