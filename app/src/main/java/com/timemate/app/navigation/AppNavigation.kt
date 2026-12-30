@@ -23,9 +23,17 @@ fun AppNavigation() {
         }
         composable("alarm") { AlarmScreen(onBack = { navController.popBackStack() }) }
         composable("stopwatch") { StopwatchScreen(onBack = { navController.popBackStack() }) }
+        composable("stopwatch/start") { StopwatchScreen(onBack = { navController.popBackStack() }, autoStart = true) }
         composable("reminder") { ReminderScreen(onBack = { navController.popBackStack() }) }
         composable("medicine") { MedicineScreen(onBack = { navController.popBackStack() }) }
         composable("worldclock") { WorldClockScreen(onBack = { navController.popBackStack() }) }
-        composable("assistant") { AssistantScreen(onBack = { navController.popBackStack() }) }
+        composable("assistant") {
+            AssistantScreen(
+                onBack = { navController.popBackStack() },
+                onStartStopwatch = {
+                    navController.navigate("stopwatch/start") { launchSingleTop = true }
+                }
+            )
+        }
     }
 }
