@@ -119,6 +119,19 @@ fun WorldClockScreen(onBack: () -> Unit, initialQuery: String = "") {
     var query by remember { mutableStateOf(initialQuery) }
     var nowTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val selected = remember { mutableStateListOf<WorldCity>() }
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) {
+            val target = normalizeWorldSearch(initialQuery)
+            val city = worldCities.firstOrNull { candidate ->
+                (listOf(candidate.city, candidate.country, candidate.zone.replace("_", " ")) + candidate.aliases)
+                    .any { normalizeWorldSearch(it) == target }
+            }
+            if (city != null && selected.none { it.zone == city.zone }) {
+                selected.add(city)
+                query = ""
+            }
+        }
+    }
     val transition = rememberInfiniteTransition(label = "worldClockEmoji")
     val rotation by transition.animateFloat(-7f, 7f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "globeTilt")
     LaunchedEffect(Unit) { while (true) { nowTick = System.currentTimeMillis(); delay(1000) } }
