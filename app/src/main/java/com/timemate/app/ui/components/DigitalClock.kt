@@ -39,7 +39,10 @@ fun DigitalClock(modifier: Modifier = Modifier) {
 
     val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
     val jalaliParts = formatJalaliDate(currentDateMillis).split("/")
-    val jalaliMonth = jalaliParts.getOrNull(1)?.toIntOrNull()?.let { jalaliMonthNames.getOrNull(it - 1) }.orEmpty()
+    val jalaliMonthNumber = jalaliParts.getOrNull(1)?.map { ch ->
+        if (ch in '۰'..'۹') ('0'.code + ch.code - '۰'.code).toChar() else ch
+    }?.joinToString("")?.toIntOrNull()
+    val jalaliMonth = jalaliMonthNumber?.let { jalaliMonthNames.getOrNull(it - 1) }.orEmpty()
     val jalaliDay = jalaliParts.getOrNull(2).orEmpty()
     val jalaliYear = jalaliParts.getOrNull(0).orEmpty()
     val gregorianDate = java.text.SimpleDateFormat("yyyy/MM/dd", Locale.ENGLISH)
