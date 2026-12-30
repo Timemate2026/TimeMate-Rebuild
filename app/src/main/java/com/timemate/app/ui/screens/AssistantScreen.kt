@@ -1,7 +1,6 @@
 package com.timemate.app.ui.screens
 
 import android.Manifest
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
