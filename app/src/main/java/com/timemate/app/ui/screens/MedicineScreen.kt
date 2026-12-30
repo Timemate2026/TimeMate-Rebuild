@@ -59,9 +59,12 @@ private val BG=Color(0xFFF5F4EE);private val INK=Color(0xFF203A37);private val J
  if(pickDate)JalaliDatePickerDialog(cal.timeInMillis,{pickDate=false},{cal.timeInMillis=it;date=formatJalaliDate(it);pickDate=false})
  if(pickEnd)JalaliDatePickerDialog(end.timeInMillis,{pickEnd=false},{end.timeInMillis=it;endDate=formatJalaliDate(it);pickEnd=false})
  if(pickTime)WheelTime(cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE),{pickTime=false},{h,m->cal.set(Calendar.HOUR_OF_DAY,h);cal.set(Calendar.MINUTE,m);time=String.format(Locale.US,"%02d:%02d",h,m);pickTime=false})
+ val bundledTones=remember{c.assets.list("alarm_sounds")?.filter{it.endsWith(".mp3",true)||it.endsWith(".wav",true)||it.endsWith(".ogg",true)||it.endsWith(".m4a",true)}?: emptyList()}
  val phonePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null){runCatching{c.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)};tone=uri.toString();toneTitle="آهنگ انتخابی گوشی"}}
- if(musicOpen)AlertDialog(onDismissRequest={musicOpen=false},containerColor=Color.White,title={Text("انتخاب آهنگ یادآور",color=INK,fontWeight=FontWeight.Bold)},text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+ if(musicOpen)AlertDialog(onDismissRequest={musicOpen=false},containerColor=Color.White,title={Text("انتخاب آهنگ یادآور",color=INK,fontWeight=FontWeight.Bold)},text={Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
  Row(Modifier.fillMaxWidth().clickable{tone="default";toneTitle="صدای پیش‌فرض";musicOpen=false}.padding(8.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(tone=="default",{tone="default";toneTitle="صدای پیش‌فرض";musicOpen=false});Text("صدای پیش‌فرض",color=INK)}
+ if(bundledTones.isNotEmpty())Text("آهنگ‌های برنامه",color=JADE,fontWeight=FontWeight.Bold)
+ bundledTones.forEach{file->val key="asset:$file";val title=file.substringBeforeLast('.');Row(Modifier.fillMaxWidth().clickable{tone=key;toneTitle=title;musicOpen=false}.padding(8.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(tone==key,{tone=key;toneTitle=title;musicOpen=false});Text(title,color=INK)}}
  OutlinedButton(onClick={phonePicker.launch(arrayOf("audio/*"))},modifier=Modifier.fillMaxWidth()){Text("انتخاب آهنگ از گوشی")}
  }},confirmButton={TextButton(onClick={musicOpen=false}){Text("تأیید",color=JADE)}})
  AlertDialog(onDismissRequest=close,containerColor=Color(0xFFFFFEFA),title={Text(if(old==null)"ثبت برنامه دارویی" else "ویرایش دارو",color=INK,fontWeight=FontWeight.ExtraBold)},text={Column(Modifier.fillMaxWidth().heightIn(max=570.dp).verticalScroll(rememberScrollState())){
