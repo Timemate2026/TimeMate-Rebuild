@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -27,6 +29,10 @@ class AlarmAudioService : Service() {
     private var startedAt = 0L
     private var targetVolume = .8f
     private var fade = true
+    private var activeIntent: Intent? = null
+    private var waitingForCall = false
+    private var nextCallBeepAt = 0L
+    private var callTone: ToneGenerator? = null
 
     private val ramp = object : Runnable {
         override fun run() {
@@ -60,35 +66,85 @@ class AlarmAudioService : Service() {
             return START_NOT_STICKY
         }
 
-        val label = intent?.getStringExtra(AlarmScheduler.EXTRA_LABEL) ?: "زمان بیدار شدن است"
-        val open = PendingIntent.getActivity(
-            this, 9001,
+        activeIntent = intent
+        val inCall = isCallActive()
+        waitingForCall = inCall
+        startForeground(4107, buildNotification(intent, showFullScreen = !inCall))
+        if (inCall) {
+            startCallWaitingBeep()
+            nextCallBeepAt = System.currentTimeMillis() + 15_000L
+            scheduleCallCheck()
+        } else {
+            play(intent)
+            showAlarmScreen(intent)
+        }
+        return START_NOT_STICKY
+    }
+
+
+    private fun buildNotification(source: Intent?, showFullScreen: Boolean): Notification {
+        val label = source?.getStringExtra(AlarmScheduler.EXTRA_LABEL) ?: "زمان بیدار شدن است"
+        val open = PendingIntent.getActivity(this, 9001,
             Intent(this, RingingAlarmActivity::class.java).apply {
-                intent?.extras?.let { putExtras(it) }
-                // Isolate the full-screen alarm from the normal app task. When the
-                // user dismisses it, Android returns to the launcher, not MainActivity.
+                source?.extras?.let { putExtras(it) }
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val notification = NotificationCompat.Builder(this, "timemate_alarm")
+            }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        return NotificationCompat.Builder(this, "timemate_alarm")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("TimeMate • بیدارباش")
-            .setContentText(label)
+            .setContentText(if (showFullScreen) label else "$label • در انتظار پایان تماس")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setFullScreenIntent(open, true)
+            .setOngoing(true).setAutoCancel(false)
+            .apply { if (showFullScreen) setFullScreenIntent(open, true) }
             .setContentIntent(open)
-            .addAction(0, "تعویق", alarmActionPending(intent, "SNOOZE"))
-            .addAction(0, "انجام شد", alarmActionPending(intent, "DONE"))
+            .addAction(0, "تعویق", alarmActionPending(source, "SNOOZE"))
+            .addAction(0, "انجام شد", alarmActionPending(source, "DONE"))
             .build()
+    }
 
-        startForeground(4107, notification)
-        play(intent)
-        return START_NOT_STICKY
+    private fun isCallActive(): Boolean {
+        val mode = getSystemService(AudioManager::class.java).mode
+        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
+    }
+
+    private fun startCallWaitingBeep() {
+        if (callTone == null) callTone = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 65) }.getOrNull()
+        callTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+    }
+
+    private fun scheduleCallCheck() {
+        handler.removeCallbacks(callCheck)
+        handler.postDelayed(callCheck, 1000)
+    }
+
+    private val callCheck = object : Runnable {
+        override fun run() {
+            if (!waitingForCall) return
+            if (!isCallActive()) {
+                waitingForCall = false
+                runCatching { callTone?.release() }
+                callTone = null
+                getSystemService(NotificationManager::class.java).notify(4107, buildNotification(activeIntent, true))
+                play(activeIntent)
+                showAlarmScreen(activeIntent)
+                return
+            }
+            if (System.currentTimeMillis() >= nextCallBeepAt) {
+                startCallWaitingBeep()
+                nextCallBeepAt = System.currentTimeMillis() + 15_000L
+            }
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    private fun showAlarmScreen(source: Intent?) {
+        val screen = Intent(this, RingingAlarmActivity::class.java).apply {
+            source?.extras?.let { putExtras(it) }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        runCatching { startActivity(screen) }
     }
 
 
@@ -206,6 +262,9 @@ class AlarmAudioService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(callCheck)
+        runCatching { callTone?.release() }
+        callTone = null
         releasePlayer()
         runCatching { getSystemService(Vibrator::class.java).cancel() }
         super.onDestroy()
