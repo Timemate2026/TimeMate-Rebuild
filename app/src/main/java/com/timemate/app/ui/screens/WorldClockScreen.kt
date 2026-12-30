@@ -183,12 +183,15 @@ fun WorldClockScreen(onBack: () -> Unit) {
                 if (matches.isEmpty()) {
                     item { Text("موردی پیدا نشد؛ نام شهر یا کشور را فارسی یا انگلیسی امتحان کن.", color = Color(0xFF858595), modifier = Modifier.padding(vertical = 10.dp)) }
                 } else {
-                    items(matches, key = { it.city + it.zone }) { city ->
+                    items(matches, key = { "search_${it.zone}" }) { city ->
                         val alreadyAdded = selected.any { it.city == city.city && it.zone == city.zone }
                         Row(
                             Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp))
                                 .border(1.dp, Color(0xFFD8E8E3), RoundedCornerShape(16.dp))
-                                .clickable { if (!alreadyAdded) selected.add(city) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                                .clickable {
+                                    if (!alreadyAdded) selected.add(city)
+                                    query = ""
+                                }.padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(city.flag, fontSize = 27.sp)
@@ -208,7 +211,7 @@ fun WorldClockScreen(onBack: () -> Unit) {
             if (selected.isEmpty()) {
                 item { Text("برای افزودن ساعت، شهر موردنظرت را جست‌وجو و انتخاب کن.", color = Color(0xFF858595), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp)) }
             } else {
-                items(selected, key = { it.city + it.zone }) { city ->
+                items(selected, key = { "selected_${it.zone}" }) { city ->
                     val cityTime = remember(nowTick, city.zone) {
                         val zone = java.util.TimeZone.getTimeZone(city.zone)
                         val instant = java.util.Date(nowTick)
