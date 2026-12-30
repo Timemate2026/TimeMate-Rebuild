@@ -17,7 +17,7 @@ class AlarmNotificationActionReceiver : BroadcastReceiver() {
             else -> return
         }
         context.getSystemService(NotificationManager::class.java).cancel(4107)
-        context.startService(Intent(context, AlarmAudioService::class.java).setAction("STOP_ALARM"))
+        context.stopService(Intent(context, AlarmAudioService::class.java))
         val close = Intent(context, RingingAlarmActivity::class.java).apply {
             this.action = "com.timemate.app.alarm.DISMISS_FROM_NOTIFICATION"
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
