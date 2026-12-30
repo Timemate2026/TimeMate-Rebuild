@@ -36,6 +36,7 @@ class ReminderRingingActivity:Activity() {
     private var item:ReminderItem?=null
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
+        if(intent.action=="com.timemate.reminder.DISMISS_FROM_NOTIFICATION"){finish();return}
         if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true)}
         else { @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -64,6 +65,11 @@ class ReminderRingingActivity:Activity() {
         root.addView(TextView(this).apply{text="برای خاموش‌کردن یادآور، دستگیره را از چپ به راست بکشید";textSize=11f;setTextColor(Color.LTGRAY);gravity=Gravity.CENTER;setPadding(0,dp(10),0,0)})
         setContentView(root)
         startBeeps(r.volume)
+    }
+    override fun onNewIntent(intent:android.content.Intent){
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(intent.action=="com.timemate.reminder.DISMISS_FROM_NOTIFICATION") finishAlert()
     }
     private fun startBeeps(volume:Int){
         runCatching{tone=ToneGenerator(AudioManager.STREAM_ALARM,volume.coerceIn(0,100))}
