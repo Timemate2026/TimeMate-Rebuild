@@ -1,0 +1,69 @@
+package com.timemate.app.ui.screens
+
+import android.widget.NumberPicker
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.viewinterop.AndroidView
+import com.timemate.app.medicine.*
+import java.text.SimpleDateFormat
+import java.util.*
+
+private val BG=Color(0xFFF5F4EE);private val INK=Color(0xFF203A37);private val JADE=Color(0xFF236B68);private val SOFT=Color(0xFFE2ECE6);private val COPPER=Color(0xFFC58A62);private val MUTED=Color(0xFF71817B)
+@Composable fun MedicineScreen(onBack:()->Unit){
+ val c=LocalContext.current;var meds by remember{mutableStateOf(MedicineStore.all(c))};var hist by remember{mutableStateOf(MedicineStore.history(c))};var history by remember{mutableStateOf(false)};var editor by remember{mutableStateOf(false)};var editing by remember{mutableStateOf<MedicineItem?>(null)}
+ fun reload(){meds=MedicineStore.all(c);hist=MedicineStore.history(c)}
+ val tr= rememberInfiniteTransition(label="pill");val tilt by tr.animateFloat(-7f,7f,infiniteRepeatable(tween(900),RepeatMode.Reverse),label="tilt")
+ Scaffold(containerColor=BG,floatingActionButton={if(!history)FloatingActionButton(onClick={editing=null;editor=true},containerColor=JADE,contentColor=Color.White){Icon(Icons.Rounded.Add,null)}}){p->
+ Column(Modifier.fillMaxSize().padding(p).background(BG).padding(horizontal=20.dp)){
+ Spacer(Modifier.height(38.dp))
+ Row(verticalAlignment=Alignment.CenterVertically){Text("💊",fontSize=31.sp,modifier=Modifier.rotate(tilt));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("یادآور دارو",fontSize=25.sp,fontWeight=FontWeight.ExtraBold,color=INK);Text("برنامه منظم مصرف داروها",fontSize=12.sp,color=MUTED)};IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowBack,null,tint=INK)}}
+ Spacer(Modifier.height(18.dp))
+ Row(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(15.dp)).padding(4.dp)){listOf("داروهای من","تاریخچه مصرف").forEachIndexed{i,s->val sel=history==(i==1);Box(Modifier.weight(1f).background(if(sel)JADE else Color.Transparent,RoundedCornerShape(12.dp)).clickable{history=i==1}.padding(12.dp),contentAlignment=Alignment.Center){Text(s,color=if(sel)Color.White else MUTED,fontWeight=FontWeight.Bold)}}}
+ Spacer(Modifier.height(14.dp))
+ if(history){if(hist.isEmpty())EmptyMed("هنوز سابقه‌ای ثبت نشده","با انتخاب «مصرف شد» تاریخچه اینجا ثبت می‌شود")else LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp)){items(hist,key{it.id}){h->Column(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(16.dp)).border(1.dp,SOFT,RoundedCornerShape(16.dp)).padding(14.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(h.medicineName,fontSize=17.sp,fontWeight=FontWeight.Bold,color=INK,modifier=Modifier.weight(1f));Text(if(h.status=="taken")"مصرف شد" else "رد شد",color=if(h.status=="taken")JADE else COPPER,fontWeight=FontWeight.Bold)};Text(h.dose,color=MUTED);Text(formatJalaliDate(h.actionAt)+" • "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(h.actionAt)),color=INK,fontWeight=FontWeight.SemiBold)}}}}
+ else if(meds.isEmpty())EmptyMed("هنوز دارویی ثبت نکردی","برای افزودن اولین دارو دکمه + را لمس کن")
+ else{Row(verticalAlignment=Alignment.CenterVertically){Text("داروهای ثبت‌شده",fontSize=18.sp,fontWeight=FontWeight.Bold,color=INK);Spacer(Modifier.weight(1f));Text(meds.count{it.enabled}.toString()+" فعال",color=JADE,fontWeight=FontWeight.Bold)}
+ Spacer(Modifier.height(10.dp));LazyColumn(verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(bottom=90.dp)){items(meds,key{it.id}){m->Column{Column(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(18.dp)).border(1.dp,SOFT,RoundedCornerShape(18.dp)).padding(14.dp)){Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(m.name,fontSize=18.sp,fontWeight=FontWeight.ExtraBold,color=INK);Text(m.dose,color=MUTED)};Switch(m.enabled,{MedicineStore.put(c,m.copy(enabled=it));reload()},colors=SwitchDefaults.colors(checkedTrackColor=JADE))};Text("شروع: "+formatJalaliDate(m.startAt)+" • "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(m.startAt)),color=JADE,fontWeight=FontWeight.Bold);Text("هر "+if(m.intervalMinutes%60==0)m.intervalMinutes/60 .toString()+" ساعت" else m.intervalMinutes.toString()+" دقیقه",color=MUTED);Text("مصرف ثبت‌شده: "+MedicineStore.taken(c,m.id),color=COPPER,fontWeight=FontWeight.Bold)}
+ Row(Modifier.align(Alignment.CenterHorizontally).background(SOFT,RoundedCornerShape(bottomStart=12.dp,bottomEnd=12.dp)).padding(5.dp)){Text("ویرایش",Modifier.clickable{editing=m;editor=true}.padding(9.dp),color=JADE,fontWeight=FontWeight.Bold);Text("حذف",Modifier.clickable{MedicineStore.delete(c,m.id);reload()}.padding(9.dp),color=Color.Red,fontWeight=FontWeight.Bold)}
+ }}}
+ }
+ }
+ }
+ if(editor)MedEditor(editing,{editor=false}){MedicineStore.put(c,it);reload();editor=false}
+}
+@Composable private fun EmptyMed(a:String,b:String){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){Text("💊",fontSize=60.sp);Text(a,fontSize=19.sp,fontWeight=FontWeight.Bold,color=INK);Text(b,color=MUTED,textAlign=TextAlign.Center)}}}
+@Composable private fun MedEditor(old:MedicineItem?,close:()->Unit,save:(MedicineItem)->Unit){
+ val c=LocalContext.current;var name by remember(old?.id){mutableStateOf(old?.name?:"")};var dose by remember(old?.id){mutableStateOf(old?.dose?:"")};var interval by remember(old?.id){mutableIntStateOf(old?.intervalMinutes?:480)};var mode by remember(old?.id){mutableIntStateOf(old?.stopMode?:0)};var count by remember(old?.id){mutableIntStateOf(old?.doseLimit?:10)};var vol by remember(old?.id){mutableFloatStateOf((old?.volume?:70).toFloat())};var snooze by remember(old?.id){mutableIntStateOf(old?.snoozeMinutes?:5)}
+ val cal=remember(old?.id){Calendar.getInstance().apply{timeInMillis=old?.startAt?:System.currentTimeMillis()+600000}};var date by remember{mutableStateOf(formatJalaliDate(cal.timeInMillis))};var time by remember{mutableStateOf(String.format(Locale.US,"%02d:%02d",cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE)))};val end=remember(old?.id){Calendar.getInstance().apply{timeInMillis=old?.endAt?:cal.timeInMillis+7*86400000L}};var endDate by remember{mutableStateOf(formatJalaliDate(end.timeInMillis))};var pickDate by remember{mutableStateOf(false)};var pickEnd by remember{mutableStateOf(false)};var pickTime by remember{mutableStateOf(false)};var error by remember{mutableStateOf(false)}
+ if(pickDate)JalaliDatePickerDialog(cal.timeInMillis,{pickDate=false},{cal.timeInMillis=it;date=formatJalaliDate(it);pickDate=false})
+ if(pickEnd)JalaliDatePickerDialog(end.timeInMillis,{pickEnd=false},{end.timeInMillis=it;endDate=formatJalaliDate(it);pickEnd=false})
+ if(pickTime)WheelTime(cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE),{pickTime=false},{h,m->cal.set(Calendar.HOUR_OF_DAY,h);cal.set(Calendar.MINUTE,m);time=String.format(Locale.US,"%02d:%02d",h,m);pickTime=false})
+ AlertDialog(onDismissRequest=close,containerColor=Color(0xFFFFFEFA),title={Text(if(old==null)"ثبت برنامه دارویی" else "ویرایش دارو",color=INK,fontWeight=FontWeight.ExtraBold)},text={Column(Modifier.fillMaxWidth().heightIn(max=570.dp)){
+ OutlinedTextField(name,{name=it},label={Text("نام دارو")},singleLine=true,modifier=Modifier.fillMaxWidth());OutlinedTextField(dose,{dose=it},label={Text("مقدار مصرف")},singleLine=true,modifier=Modifier.fillMaxWidth())
+ Text("تاریخ و ساعت شروع",color=JADE,fontWeight=FontWeight.Bold);Row{OutlinedButton({pickDate=true},Modifier.weight(1f)){Text(date,color=INK)};OutlinedButton({pickTime=true},Modifier.weight(1f)){Text(time,color=INK)}}
+ Text("فاصله تکرار",color=JADE,fontWeight=FontWeight.Bold);Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf(30,60,120,240,480,720).forEach{FilterChip(interval==it,{interval=it},{Text(if(it<60)"30 دقیقه" else it/60 .toString()+" ساعت")})}}
+ OutlinedTextField(interval.toString(),{it.toIntOrNull()?.let{v->if(v in 1..10080)interval=v}},label={Text("فاصله دلخواه به دقیقه")},singleLine=true,modifier=Modifier.fillMaxWidth())
+ Text("شرایط پایان",color=JADE,fontWeight=FontWeight.Bold);listOf("توقف دستی","پس از تعداد مصرف","در تاریخ مشخص").forEachIndexed{i,s->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(mode==i,{mode=i});Text(s,color=INK)}}
+ if(mode==1)OutlinedTextField(count.toString(),{it.toIntOrNull()?.let{v->count=v.coerceIn(1,999)}},label={Text("تعداد نوبت مصرف")},singleLine=true)
+ if(mode==2)OutlinedButton({pickEnd=true},Modifier.fillMaxWidth()){Text("تاریخ پایان: "+endDate,color=INK)}
+ Text("حجم صدا: "+vol.toInt()+"٪",color=INK);Slider(vol,{vol=it},valueRange=0f..100f)
+ Row(verticalAlignment=Alignment.CenterVertically){Text("تعویق",Modifier.weight(1f),color=INK);listOf(3,5,10,15).forEach{FilterChip(snooze==it,{snooze=it},{Text(it.toString()+" دقیقه")})}}
+ if(error)Text("نام دارو و زمان شروع معتبر را وارد کن.",color=Color.Red)
+ }},confirmButton={TextButton(onClick={cal.set(Calendar.SECOND,0);if(name.isBlank()||cal.timeInMillis<=System.currentTimeMillis())error=true else{end.set(Calendar.HOUR_OF_DAY,23);end.set(Calendar.MINUTE,59);save(MedicineItem(old?.id?:MedicineStore.id(),name.trim(),dose.trim(),cal.timeInMillis,interval,mode,count,if(mode==2)end.timeInMillis else 0L,vol.toInt(),snooze,true))}}){Text("ذخیره",color=JADE,fontWeight=FontWeight.Bold)}},dismissButton={TextButton(close){Text("انصراف",color=MUTED)}})
+}
+@Composable private fun WheelTime(h0:Int,m0:Int,close:()->Unit,done:(Int,Int)->Unit){var h by remember{mutableIntStateOf(h0)};var m by remember{mutableIntStateOf(m0)};AlertDialog(onDismissRequest=close,title={Text("انتخاب ساعت")},text={Row(horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()){AndroidView({ctx->NumberPicker(ctx).apply{minValue=0;maxValue=23;wrapSelectorWheel=true;value=h;setFormatter{String.format(Locale.US,"%02d",it)};setOnValueChangedListener{_,_,v->h=v}},Modifier.width(85.dp).height(145.dp),update={it.value=h});Text(":",fontSize=26.sp);AndroidView({ctx->NumberPicker(ctx).apply{minValue=0;maxValue=59;wrapSelectorWheel=true;value=m;setFormatter{String.format(Locale.US,"%02d",it)};setOnValueChangedListener{_,_,v->m=v}},Modifier.width(85.dp).height(145.dp),update={it.value=m})}},confirmButton={TextButton({done(h,m)}){Text("تأیید")}},dismissButton={TextButton(close){Text("انصراف")}})}
