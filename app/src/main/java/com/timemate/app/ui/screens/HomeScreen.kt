@@ -253,8 +253,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .wrapContentWidth()
-                .border(1.dp, Color(0xFFD8C8A6), RoundedCornerShape(22.dp))
-                .background(Color(0xFFFFFEFB), RoundedCornerShape(22.dp))
+                .offset(x = (-38).dp)
         ) {
             DigitalClock()
         }
