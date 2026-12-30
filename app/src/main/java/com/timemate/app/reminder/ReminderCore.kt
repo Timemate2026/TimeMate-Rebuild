@@ -72,11 +72,9 @@ class ReminderReceiver:BroadcastReceiver() {
             val actionItem=ReminderStore.all(context).firstOrNull{it.id==actionId} ?: return
             if(intent.action=="com.timemate.reminder.SNOOZE") ReminderStore.snooze(context,actionItem)
             context.getSystemService(android.app.NotificationManager::class.java).cancel(actionId.hashCode())
-            val close=Intent(context,ReminderRingingActivity::class.java).apply {
-                action="com.timemate.reminder.DISMISS_FROM_NOTIFICATION"
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            }
-            runCatching { context.startActivity(close) }
+            // Notify an already-visible alert only. Never start an Activity from this action:
+            // doing so would open TimeMate when the user unlocks the phone.
+            context.sendBroadcast(Intent("com.timemate.reminder.DISMISS_ACTIVE_ALERT").setPackage(context.packageName))
             return
         }
         if(intent.action==Intent.ACTION_BOOT_COMPLETED || intent.action==Intent.ACTION_MY_PACKAGE_REPLACED) {
