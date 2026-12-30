@@ -10,13 +10,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-data class MedicineItem(val id:String,val name:String,val dose:String,val startAt:Long,val intervalMinutes:Int,val stopMode:Int,val doseLimit:Int,val endAt:Long,val volume:Int,val snoozeMinutes:Int,val enabled:Boolean)
+data class MedicineItem(val id:String,val name:String,val dose:String,val startAt:Long,val intervalMinutes:Int,val stopMode:Int,val doseLimit:Int,val endAt:Long,val volume:Int,val snoozeMinutes:Int,val enabled:Boolean,val tone:String="default",val toneTitle:String="صدای پیش‌فرض",val fadeIn:Boolean=true)
 data class MedicineHistory(val id:String,val medicineId:String,val medicineName:String,val dose:String,val actionAt:Long,val status:String)
 
 object MedicineStore {
  private const val P="timemate_medicine_v1"
- fun all(c:Context)=runCatching { val a=JSONArray(c.getSharedPreferences(P,0).getString("items","[]")); (0 until a.length()).map { a.getJSONObject(it).let { o -> MedicineItem(o.optString("id"),o.optString("name"),o.optString("dose"),o.optLong("startAt"),o.optInt("intervalMinutes",480),o.optInt("stopMode"),o.optInt("doseLimit",10),o.optLong("endAt"),o.optInt("volume",70),o.optInt("snoozeMinutes",5),o.optBoolean("enabled",true)) } } }.getOrDefault(emptyList())
- private fun save(c:Context,l:List<MedicineItem>){ val a=JSONArray();l.forEach{x->a.put(JSONObject().put("id",x.id).put("name",x.name).put("dose",x.dose).put("startAt",x.startAt).put("intervalMinutes",x.intervalMinutes).put("stopMode",x.stopMode).put("doseLimit",x.doseLimit).put("endAt",x.endAt).put("volume",x.volume).put("snoozeMinutes",x.snoozeMinutes).put("enabled",x.enabled))};c.getSharedPreferences(P,0).edit().putString("items",a.toString()).apply() }
+ fun all(c:Context)=runCatching { val a=JSONArray(c.getSharedPreferences(P,0).getString("items","[]")); (0 until a.length()).map { a.getJSONObject(it).let { o -> MedicineItem(o.optString("id"),o.optString("name"),o.optString("dose"),o.optLong("startAt"),o.optInt("intervalMinutes",480),o.optInt("stopMode"),o.optInt("doseLimit",10),o.optLong("endAt"),o.optInt("volume",70),o.optInt("snoozeMinutes",5),o.optBoolean("enabled",true),o.optString("tone","default"),o.optString("toneTitle","صدای پیش‌فرض"),o.optBoolean("fadeIn",true)) } } }.getOrDefault(emptyList())
+ private fun save(c:Context,l:List<MedicineItem>){ val a=JSONArray();l.forEach{x->a.put(JSONObject().put("id",x.id).put("name",x.name).put("dose",x.dose).put("startAt",x.startAt).put("intervalMinutes",x.intervalMinutes).put("stopMode",x.stopMode).put("doseLimit",x.doseLimit).put("endAt",x.endAt).put("volume",x.volume).put("snoozeMinutes",x.snoozeMinutes).put("enabled",x.enabled).put("tone",x.tone).put("toneTitle",x.toneTitle).put("fadeIn",x.fadeIn))};c.getSharedPreferences(P,0).edit().putString("items",a.toString()).apply() }
  fun put(c:Context,x:MedicineItem){val l=all(c).toMutableList();val i=l.indexOfFirst{it.id==x.id};if(i<0)l.add(x)else l[i]=x;save(c,l);if(x.enabled)schedule(c,x,x.startAt)else cancel(c,x.id)}
  fun update(c:Context,x:MedicineItem){save(c,all(c).map{if(it.id==x.id)x else it})}
  fun delete(c:Context,id:String){cancel(c,id);save(c,all(c).filterNot{it.id==id})}
