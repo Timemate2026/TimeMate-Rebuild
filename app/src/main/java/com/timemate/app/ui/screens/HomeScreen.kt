@@ -49,6 +49,39 @@ import com.timemate.app.ui.theme.BackgroundLight
 import com.timemate.app.ui.theme.PrimaryBlue
 import com.timemate.app.ui.theme.TextPrimary
 
+private data class PaletteChoice(val colors: List<Int>, val label: String)
+
+private fun buildHomePalette(): List<PaletteChoice> {
+    val solids = listOf(0xFFF7F5F0,0xFFF1E6D2,0xFFE7EEF2,0xFFE6EFE8,0xFFF2E5E5,0xFFECE7F4,0xFFE9E3D8,0xFFDCE3E8,0xFFD8D0C2,0xFFC9D8D0,0xFFD7D2E5,0xFFE8D2B8,0xFFFFE0B2,0xFFFFCCBC,0xFFFFF9C4,0xFFC8E6C9,0xFFB2DFDB,0xFFBBDEFB,0xFFD1C4E9,0xFFF8BBD0).map { it.toInt() }
+    val result = solids.map { PaletteChoice(listOf(it), "رنگ ساده") }.toMutableList()
+    val base = listOf(0xFFEF9A9A,0xFFF48FB1,0xFFCE93D8,0xFFB39DDB,0xFF9FA8DA,0xFF90CAF9,0xFF81D4FA,0xFF80DEEA,0xFF80CBC4,0xFFA5D6A7,0xFFC5E1A5,0xFFE6EE9C,0xFFFFF59D,0xFFFFE082,0xFFFFCC80,0xFFFFAB91,0xFFBCAAA4,0xFFB0BEC5,0xFF78909C,0xFF8D6E63).map { it.toInt() }
+    for (i in 0 until 30) result += PaletteChoice(listOf(base[i % 20],base[(i * 7 + 9) % 20]), "گرادینت دو رنگی")
+    for (i in 0 until 30) result += PaletteChoice(listOf(base[i % 20],base[(i * 5 + 3) % 20],base[(i * 9 + 11) % 20]), "گرادینت سه رنگی")
+    for (i in 0 until 20) result += PaletteChoice(listOf(base[i % 20],base[(i * 3 + 4) % 20],base[(i * 7 + 8) % 20],base[(i * 11 + 13) % 20]), "گرادینت چهار رنگی")
+    return result
+}
+
+private fun paletteBrush(choice: PaletteChoice, index: Int): Brush {
+    if (choice.colors.size == 1) return Brush.linearGradient(listOf(Color(choice.colors[0]),Color(choice.colors[0])))
+    val n = choice.colors.size
+    val stops = choice.colors.mapIndexed { i, color ->
+        val pos = when (n) {
+            2 -> if (index % 2 == 0) 0.19f else 0.73f
+            3 -> listOf(0f,if (index % 2 == 0) 0.23f else 0.69f,1f)[i]
+            else -> listOf(0f,if (index % 2 == 0) 0.14f else 0.36f,if (index % 3 == 0) 0.82f else 0.61f,1f)[i]
+        }
+        (if (i == n-1) 1f else pos) to Color(color)
+    }.toTypedArray()
+    val inf = Float.POSITIVE_INFINITY
+    val (start,end) = when(index % 4) {
+        0 -> androidx.compose.ui.geometry.Offset(0f,0f) to androidx.compose.ui.geometry.Offset(inf,inf)
+        1 -> androidx.compose.ui.geometry.Offset(0f,inf) to androidx.compose.ui.geometry.Offset(inf,0f)
+        2 -> androidx.compose.ui.geometry.Offset(inf,0f) to androidx.compose.ui.geometry.Offset(0f,inf)
+        else -> androidx.compose.ui.geometry.Offset(0f,inf) to androidx.compose.ui.geometry.Offset(inf,inf)
+    }
+    return Brush.linearGradient(colorStops=stops,start=start,end=end)
+}
+
 data class HomeItem(
     val title: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -65,6 +98,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     var showThemeChoices by remember { mutableStateOf(false) }
     var showPalette by remember { mutableStateOf(false) }
     var pendingColor by remember { mutableIntStateOf(backgroundColor) }
+    var backgroundGradientColors by remember { mutableStateOf(appearancePrefs.getString("background_gradient", "")!!.split(",").mapNotNull { it.toIntOrNull() }) }
+    var pendingGradientColors by remember { mutableStateOf<List<Int>>(emptyList()) }
     var pendingImage by remember { mutableStateOf<Uri?>(null) }
     var showConfirmation by remember { mutableStateOf(false) }
     var pendingDefault by remember { mutableStateOf(false) }
@@ -147,7 +182,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         HomeItem("دستیار صوتی", Icons.Rounded.Mic, "assistant")
     )
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(backgroundColor))) {
+    val homeBackgroundBrush = if (backgroundGradientColors.isNotEmpty()) Brush.linearGradient(backgroundGradientColors.map { Color(it) }) else Brush.linearGradient(listOf(Color(backgroundColor), Color(backgroundColor)))
+    Box(modifier = Modifier.fillMaxSize().background(homeBackgroundBrush)) {
         if (backgroundBitmap != null) Image(bitmap = backgroundBitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)
@@ -323,27 +359,24 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     }
 
     if (showPalette) {
-        val palette = listOf(0xFFF7F5F0, 0xFFF1E6D2, 0xFFE7EEF2, 0xFFE6EFE8, 0xFFF2E5E5, 0xFFECE7F4, 0xFFE9E3D8, 0xFFDCE3E8, 0xFFD8D0C2, 0xFFC9D8D0, 0xFFD7D2E5, 0xFFE8D2B8)
+        val palette = remember { buildHomePalette() }
         AlertDialog(
             onDismissRequest = { showPalette = false },
-            title = { Text("انتخاب رنگ پس‌زمینه") },
+            title = { Text("انتخاب از میان ۱۰۰ طرح رنگی") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    palette.chunked(4).forEach { line ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            line.forEach { value ->
-                                Box(
-                                    modifier = Modifier.size(42.dp).background(Color(value), RoundedCornerShape(50))
-                                        .border(1.dp, Color.DarkGray, RoundedCornerShape(50))
-                                        .clickable {
-                                            pendingColor = value.toInt()
-                                            pendingImage = null
-                                            pendingDefault = false
-                                            showPalette = false
-                                            showConfirmation = true
-                                        }
-                                )
-                            }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("۲۰ رنگ ساده و ۸۰ گرادینت نامتقارن دو، سه و چهاررنگی", fontSize = 12.sp, color = TextPrimary)
+                    LazyVerticalGrid(columns = GridCells.Fixed(4), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(360.dp)) {
+                        items(palette.size) { index ->
+                            val choice = palette[index]
+                            Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(paletteBrush(choice, index), RoundedCornerShape(12.dp)).border(1.dp, Color(0xFF777777), RoundedCornerShape(12.dp)).clickable {
+                                pendingGradientColors = if (choice.colors.size > 1) choice.colors else emptyList()
+                                pendingColor = choice.colors.first()
+                                pendingImage = null
+                                pendingDefault = false
+                                showPalette = false
+                                showConfirmation = true
+                            })
                         }
                     }
                 }
@@ -367,15 +400,20 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 TextButton(onClick = {
                     if (pendingDefault) {
                         backgroundColor = 0xFFE0E5EC.toInt()
+                        backgroundGradientColors = emptyList()
                         backgroundImageUri = null
-                        appearancePrefs.edit().remove("background_image").putInt("background_color", backgroundColor).apply()
+                        appearancePrefs.edit().remove("background_image").remove("background_gradient").putInt("background_color", backgroundColor).apply()
                     } else if (pendingImage != null) {
                         backgroundImageUri = pendingImage
-                        appearancePrefs.edit().putString("background_image", pendingImage.toString()).apply()
+                        backgroundGradientColors = emptyList()
+                        appearancePrefs.edit().remove("background_gradient").putString("background_image", pendingImage.toString()).apply()
                     } else {
                         backgroundColor = pendingColor
+                        backgroundGradientColors = pendingGradientColors
                         backgroundImageUri = null
-                        appearancePrefs.edit().remove("background_image").putInt("background_color", backgroundColor).apply()
+                        val editor = appearancePrefs.edit().remove("background_image").putInt("background_color", backgroundColor)
+                        if (pendingGradientColors.isNotEmpty()) editor.putString("background_gradient", pendingGradientColors.joinToString(",")) else editor.remove("background_gradient")
+                        editor.apply()
                     }
                     pendingImage = null
                     showConfirmation = false
