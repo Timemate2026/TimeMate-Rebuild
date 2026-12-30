@@ -59,7 +59,7 @@ data class HomeItem(
 fun HomeScreen(onNavigate: (String) -> Unit) {
     val context = LocalContext.current
     val appearancePrefs = remember(context) { context.getSharedPreferences("timemate_home_appearance", 0) }
-    var backgroundColor by remember { mutableIntStateOf(appearancePrefs.getInt("background_color", BackgroundLight.value.toInt())) }
+    var backgroundColor by remember { mutableIntStateOf(appearancePrefs.getInt("background_color", 0xFFE0E5EC.toInt())) }
     var backgroundImageUri by remember { mutableStateOf(appearancePrefs.getString("background_image", null)?.let(Uri::parse)) }
     var menuExpanded by remember { mutableStateOf(false) }
     var showThemeChoices by remember { mutableStateOf(false) }
@@ -313,7 +313,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         showThemeChoices = false
                         pendingDefault = true
                         pendingImage = null
-                        pendingColor = BackgroundLight.value.toInt()
+                        pendingColor = 0xFFE0E5EC.toInt()
                         showConfirmation = true
                     }) { Text("حالت پیش‌فرض") }
                 }
@@ -366,7 +366,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     if (pendingDefault) {
-                        backgroundColor = BackgroundLight.value.toInt()
+                        backgroundColor = 0xFFE0E5EC.toInt()
                         backgroundImageUri = null
                         appearancePrefs.edit().remove("background_image").putInt("background_color", backgroundColor).apply()
                     } else if (pendingImage != null) {
