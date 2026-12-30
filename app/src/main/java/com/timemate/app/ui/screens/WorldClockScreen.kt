@@ -37,62 +37,85 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private data class WorldCity(val city: String, val country: String, val zone: String, val flag: String, val aliases: List<String>)
-
-private val worldCities = listOf(
-    WorldCity("تهران", "ایران", "Asia/Tehran", "🇮🇷", listOf("tehran","iran","تهران","ایران")),
-    WorldCity("مشهد", "ایران", "Asia/Tehran", "🇮🇷", listOf("mashhad","مشهد")),
-    WorldCity("دبی", "امارات", "Asia/Dubai", "🇦🇪", listOf("dubai","uae","دبی","دوبی","امارات")),
-    WorldCity("ابوظبی", "امارات", "Asia/Dubai", "🇦🇪", listOf("abu dhabi","ابوظبی")),
-    WorldCity("استانبول", "ترکیه", "Europe/Istanbul", "🇹🇷", listOf("istanbul","turkey","ترکیه","استانبول")),
-    WorldCity("آنکارا", "ترکیه", "Europe/Istanbul", "🇹🇷", listOf("ankara","آنکارا")),
-    WorldCity("لندن", "بریتانیا", "Europe/London", "🇬🇧", listOf("london","uk","england","لندن","انگلستان","بریتانیا")),
-    WorldCity("منچستر", "بریتانیا", "Europe/London", "🇬🇧", listOf("manchester","منچستر")),
-    WorldCity("دوبلین", "ایرلند", "Europe/Dublin", "🇮🇪", listOf("dublin","ireland","دوبلین","ایرلند")),
-    WorldCity("پاریس", "فرانسه", "Europe/Paris", "🇫🇷", listOf("paris","france","پاریس","فرانسه")),
-    WorldCity("مارسی", "فرانسه", "Europe/Paris", "🇫🇷", listOf("marseille","مارسی")),
-    WorldCity("برلین", "آلمان", "Europe/Berlin", "🇩🇪", listOf("berlin","germany","برلین","آلمان")),
-    WorldCity("مونیخ", "آلمان", "Europe/Berlin", "🇩🇪", listOf("munich","muenchen","مونیخ")),
-    WorldCity("فرانکفورت", "آلمان", "Europe/Berlin", "🇩🇪", listOf("frankfurt","فرانکفورت")),
-    WorldCity("رم", "ایتالیا", "Europe/Rome", "🇮🇹", listOf("rome","italy","رم","ایتالیا")),
-    WorldCity("میلان", "ایتالیا", "Europe/Rome", "🇮🇹", listOf("milan","میلان")),
-    WorldCity("مادرید", "اسپانیا", "Europe/Madrid", "🇪🇸", listOf("madrid","spain","مادرید","اسپانیا")),
-    WorldCity("آمستردام", "هلند", "Europe/Amsterdam", "🇳🇱", listOf("amsterdam","netherlands","آمستردام","هلند")),
-    WorldCity("زوریخ", "سوئیس", "Europe/Zurich", "🇨🇭", listOf("zurich","switzerland","زوریخ","سوئیس")),
-    WorldCity("وین", "اتریش", "Europe/Vienna", "🇦🇹", listOf("vienna","austria","وین","اتریش")),
-    WorldCity("مسکو", "روسیه", "Europe/Moscow", "🇷🇺", listOf("moscow","russia","مسکو","روسیه")),
-    WorldCity("کی‌یف", "اوکراین", "Europe/Kyiv", "🇺🇦", listOf("kyiv","kiev","کی‌یف")),
-    WorldCity("نیویورک", "آمریکا", "America/New_York", "🇺🇸", listOf("new york","usa","america","نیویورک","آمریکا")),
-    WorldCity("واشنگتن", "آمریکا", "America/New_York", "🇺🇸", listOf("washington","واشنگتن")),
-    WorldCity("لس‌آنجلس", "آمریکا", "America/Los_Angeles", "🇺🇸", listOf("los angeles","la","لس آنجلس","لس‌آنجلس")),
-    WorldCity("شیکاگو", "آمریکا", "America/Chicago", "🇺🇸", listOf("chicago","شیکاگو")),
-    WorldCity("دنور", "آمریکا", "America/Denver", "🇺🇸", listOf("denver","دنور")),
-    WorldCity("تورنتو", "کانادا", "America/Toronto", "🇨🇦", listOf("toronto","canada","تورنتو","کانادا")),
-    WorldCity("ونکوور", "کانادا", "America/Vancouver", "🇨🇦", listOf("vancouver","ونکوور")),
-    WorldCity("مکزیکوسیتی", "مکزیک", "America/Mexico_City", "🇲🇽", listOf("mexico city","mexico","مکزیکوسیتی","مکزیک")),
-    WorldCity("سائوپائولو", "برزیل", "America/Sao_Paulo", "🇧🇷", listOf("sao paulo","brazil","سائوپائولو","برزیل")),
-    WorldCity("بوئنوس‌آیرس", "آرژانتین", "America/Argentina/Buenos_Aires", "🇦🇷", listOf("buenos aires","argentina","بوئنوس آیرس","آرژانتین")),
-    WorldCity("توکیو", "ژاپن", "Asia/Tokyo", "🇯🇵", listOf("tokyo","japan","توکیو","ژاپن")),
-    WorldCity("اوساکا", "ژاپن", "Asia/Tokyo", "🇯🇵", listOf("osaka","اوساکا")),
-    WorldCity("سئول", "کره جنوبی", "Asia/Seoul", "🇰🇷", listOf("seoul","south korea","سئول","کره جنوبی")),
-    WorldCity("پکن", "چین", "Asia/Shanghai", "🇨🇳", listOf("beijing","peking","china","پکن","چین")),
-    WorldCity("شانگهای", "چین", "Asia/Shanghai", "🇨🇳", listOf("shanghai","شانگهای")),
-    WorldCity("هنگ‌کنگ", "هنگ‌کنگ", "Asia/Hong_Kong", "🇭🇰", listOf("hong kong","هنگ کنگ","هنگ‌کنگ")),
-    WorldCity("سنگاپور", "سنگاپور", "Asia/Singapore", "🇸🇬", listOf("singapore","سنگاپور")),
-    WorldCity("بانکوک", "تایلند", "Asia/Bangkok", "🇹🇭", listOf("bangkok","thailand","بانکوک","تایلند")),
-    WorldCity("دهلی", "هند", "Asia/Kolkata", "🇮🇳", listOf("delhi","india","دهلی","هند")),
-    WorldCity("بمبئی", "هند", "Asia/Kolkata", "🇮🇳", listOf("mumbai","bombay","بمبئی")),
-    WorldCity("کوالالامپور", "مالزی", "Asia/Kuala_Lumpur", "🇲🇾", listOf("kuala lumpur","malaysia","کوالالامپور","مالزی")),
-    WorldCity("جاکارتا", "اندونزی", "Asia/Jakarta", "🇮🇩", listOf("jakarta","indonesia","جاکارتا","اندونزی")),
-    WorldCity("ریاض", "عربستان", "Asia/Riyadh", "🇸🇦", listOf("riyadh","saudi","ریاض","عربستان")),
-    WorldCity("دوحه", "قطر", "Asia/Qatar", "🇶🇦", listOf("doha","qatar","دوحه","قطر")),
-    WorldCity("قاهره", "مصر", "Africa/Cairo", "🇪🇬", listOf("cairo","egypt","قاهره","مصر")),
-    WorldCity("ژوهانسبورگ", "آفریقای جنوبی", "Africa/Johannesburg", "🇿🇦", listOf("johannesburg","south africa","ژوهانسبورگ","آفریقای جنوبی")),
-    WorldCity("سیدنی", "استرالیا", "Australia/Sydney", "🇦🇺", listOf("sydney","australia","سیدنی","استرالیا")),
-    WorldCity("ملبورن", "استرالیا", "Australia/Melbourne", "🇦🇺", listOf("melbourne","ملبورن")),
-    WorldCity("آکلند", "نیوزیلند", "Pacific/Auckland", "🇳🇿", listOf("auckland","new zealand","آکلند","نیوزیلند"))
+private data class WorldCity(
+    val city: String,
+    val country: String,
+    val zone: String,
+    val flag: String,
+    val aliases: List<String> = emptyList()
 )
 
+private fun normalizeWorldSearch(value: String): String =
+    value.trim().lowercase(Locale.ROOT)
+        .replace('ي', 'ی').replace('ك', 'ک')
+        .replace("‌", " ")
+        .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+        .replace(Regex("\\s+"), " ")
+
+private val persianCityAliases = mapOf(
+    "Europe/London" to listOf("لندن", "لاندن"),
+    "Europe/Paris" to listOf("پاریس"), "Europe/Berlin" to listOf("برلین"),
+    "Europe/Rome" to listOf("رم"), "Europe/Madrid" to listOf("مادرید"),
+    "Europe/Lisbon" to listOf("لیسبون"), "Europe/Amsterdam" to listOf("آمستردام", "امستردام"),
+    "Europe/Brussels" to listOf("بروکسل"), "Europe/Vienna" to listOf("وین"),
+    "Europe/Zurich" to listOf("زوریخ"), "Europe/Stockholm" to listOf("استکهلم"),
+    "Europe/Oslo" to listOf("اسلو"), "Europe/Copenhagen" to listOf("کپنهاگ"),
+    "Europe/Helsinki" to listOf("هلسینکی"), "Europe/Athens" to listOf("آتن"),
+    "Europe/Istanbul" to listOf("استانبول"), "Europe/Moscow" to listOf("مسکو"),
+    "Europe/Kyiv" to listOf("کی‌یف", "کیف"), "Europe/Warsaw" to listOf("ورشو"),
+    "Europe/Prague" to listOf("پراگ"), "Europe/Budapest" to listOf("بوداپست"),
+    "Europe/Bucharest" to listOf("بخارست"), "Europe/Dublin" to listOf("دوبلین"),
+    "Asia/Tehran" to listOf("تهران"), "Asia/Dubai" to listOf("دبی"),
+    "Asia/Riyadh" to listOf("ریاض"), "Asia/Baghdad" to listOf("بغداد"),
+    "Asia/Kuwait" to listOf("کویت"), "Asia/Qatar" to listOf("دوحه", "قطر"),
+    "Asia/Muscat" to listOf("مسقط", "عمان"), "Asia/Jerusalem" to listOf("اورشلیم", "بیت المقدس"),
+    "Asia/Beirut" to listOf("بیروت"), "Asia/Damascus" to listOf("دمشق"),
+    "Asia/Kabul" to listOf("کابل"), "Asia/Karachi" to listOf("کراچی"),
+    "Asia/Lahore" to listOf("لاهور"), "Asia/Kolkata" to listOf("کلکته", "دهلی", "دهلی نو", "بمبئی", "مومبای"),
+    "Asia/Dhaka" to listOf("داکا"), "Asia/Bangkok" to listOf("بانکوک"),
+    "Asia/Singapore" to listOf("سنگاپور"), "Asia/Kuala_Lumpur" to listOf("کوالالامپور"),
+    "Asia/Jakarta" to listOf("جاکارتا"), "Asia/Manila" to listOf("مانیل"),
+    "Asia/Shanghai" to listOf("شانگهای", "پکن"), "Asia/Hong_Kong" to listOf("هنگ کنگ"),
+    "Asia/Taipei" to listOf("تایپه"), "Asia/Tokyo" to listOf("توکیو"),
+    "Asia/Seoul" to listOf("سئول"), "Asia/Tashkent" to listOf("تاشکند"),
+    "Asia/Almaty" to listOf("آلماتی"), "Asia/Yerevan" to listOf("ایروان"),
+    "Asia/Baku" to listOf("باکو"), "Asia/Tbilisi" to listOf("تفلیس"),
+    "Africa/Cairo" to listOf("قاهره"), "Africa/Casablanca" to listOf("کازابلانکا"),
+    "Africa/Tunis" to listOf("تونس"), "Africa/Algiers" to listOf("الجزیره"),
+    "Africa/Johannesburg" to listOf("ژوهانسبورگ"), "Africa/Nairobi" to listOf("نایروبی"),
+    "Africa/Lagos" to listOf("لاگوس"), "America/New_York" to listOf("نیویورک", "نیویورک سیتی"),
+    "America/Los_Angeles" to listOf("لس آنجلس", "لس‌آنجلس"), "America/Chicago" to listOf("شیکاگو"),
+    "America/Denver" to listOf("دنور"), "America/Toronto" to listOf("تورنتو"),
+    "America/Vancouver" to listOf("ونکوور"), "America/Montreal" to listOf("مونترال"),
+    "America/Mexico_City" to listOf("مکزیکوسیتی"), "America/Bogota" to listOf("بوگوتا"),
+    "America/Lima" to listOf("لیما"), "America/Santiago" to listOf("سانتیاگو"),
+    "America/Argentina/Buenos_Aires" to listOf("بوئنوس آیرس", "بوینس آیرس"),
+    "America/Sao_Paulo" to listOf("سائوپائولو"), "Australia/Sydney" to listOf("سیدنی"),
+    "Australia/Melbourne" to listOf("ملبورن"), "Australia/Brisbane" to listOf("بریزبن"),
+    "Australia/Perth" to listOf("پرت"), "Pacific/Auckland" to listOf("اوکلند")
+)
+
+private fun worldCityFromZone(id: String): WorldCity {
+    val region = try { android.icu.util.TimeZone.getRegion(id).uppercase(Locale.ROOT) } catch (_: Exception) { "" }
+    val city = try {
+        android.icu.text.TimeZoneNames.getInstance(Locale("fa")).getExemplarLocationName(id)
+            ?.takeIf { it.isNotBlank() } ?: id.substringAfterLast("/").replace("_", " ")
+    } catch (_: Exception) { id.substringAfterLast("/").replace("_", " ") }
+    val country = if (region.length == 2) Locale("", region).getDisplayCountry(Locale("fa")) else ""
+    val flag = if (region.length == 2 && region != "001") {
+        val cps = region.map { 0x1F1E6 + it.code - 'A'.code }
+        String(Character.toChars(cps[0])) + String(Character.toChars(cps[1]))
+    } else "🌐"
+    val englishCity = id.substringAfterLast("/").replace("_", " ")
+    val englishCountry = if (region.length == 2) Locale("", region).getDisplayCountry(Locale.ENGLISH) else ""
+    return WorldCity(city, country, id, flag, persianCityAliases[id].orEmpty() + listOf(englishCity, englishCountry))
+}
+
+private val worldCities: List<WorldCity> by lazy {
+    java.util.TimeZone.getAvailableIDs()
+        .filter { it.contains("/") && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
+        .distinct().sorted().map(::worldCityFromZone)
+}
 @Composable
 fun WorldClockScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
@@ -102,11 +125,12 @@ fun WorldClockScreen(onBack: () -> Unit) {
     val rotation by transition.animateFloat(-7f, 7f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "globeTilt")
     LaunchedEffect(Unit) { while (true) { nowTick = System.currentTimeMillis(); delay(1000) } }
 
-    val normalized = query.trim().lowercase(Locale.ROOT).replace("ي", "ی").replace("ك", "ک")
+    val normalized = normalizeWorldSearch(query)
     val matches = if (normalized.isBlank()) emptyList() else worldCities.filter { city ->
-        city.aliases.any { it.lowercase(Locale.ROOT).contains(normalized) } ||
-            city.city.replace("ي", "ی").replace("ك", "ک").contains(normalized, ignoreCase = true) || city.country.replace("ي", "ی").replace("ك", "ک").contains(normalized, ignoreCase = true)
-    }
+        val searchable = (listOf(city.city, city.country, city.zone.replace("_", " ")) + city.aliases)
+            .map(::normalizeWorldSearch)
+        searchable.any { it.contains(normalized) || normalized.contains(it) && it.length > 2 }
+    }.take(100)
     val phoneTime = remember(nowTick) { ZonedDateTime.now() }
     val timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
     val dateFormat = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.US)
@@ -160,7 +184,7 @@ fun WorldClockScreen(onBack: () -> Unit) {
                     Text("نتایج جست‌وجو", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start, color = Color(0xFF202331), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
                 if (matches.isEmpty()) {
-                    item { Text("نتیجه‌ای پیدا نشد؛ نام شهر را فارسی یا انگلیسی امتحان کن.", color = Color(0xFF858595), modifier = Modifier.padding(vertical = 10.dp)) }
+                    item { Text("موردی پیدا نشد؛ نام شهر یا کشور را فارسی یا انگلیسی امتحان کن.", color = Color(0xFF858595), modifier = Modifier.padding(vertical = 10.dp)) }
                 } else {
                     items(matches, key = { it.city + it.zone }) { city ->
                         val alreadyAdded = selected.any { it.city == city.city && it.zone == city.zone }
