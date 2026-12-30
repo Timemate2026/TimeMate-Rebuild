@@ -71,7 +71,8 @@ class ReminderReceiver:BroadcastReceiver() {
             ReminderStore.all(context).filter{it.enabled}.forEach{ReminderStore.schedule(context,it)}; return
         }
         val id=intent.getStringExtra("reminder_id") ?: return
-        val isSnooze=intent.getBooleanExtra("snooze",false)\n        val item=ReminderStore.all(context).firstOrNull{it.id==id && (it.enabled || isSnooze)} ?: return
+        val isSnooze=intent.getBooleanExtra("snooze",false)
+        val item=ReminderStore.all(context).firstOrNull{it.id==id && (it.enabled || isSnooze)} ?: return
         val open=Intent(context,ReminderRingingActivity::class.java).putExtra("reminder_id",id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val channel="timemate_reminder_alerts"
