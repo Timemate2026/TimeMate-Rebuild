@@ -67,6 +67,18 @@ object ReminderStore {
 
 class ReminderReceiver:BroadcastReceiver() {
     override fun onReceive(context:Context,intent:Intent) {
+        if(intent.action=="com.timemate.reminder.SNOOZE" || intent.action=="com.timemate.reminder.DONE") {
+            val actionId=intent.getStringExtra("reminder_id") ?: return
+            val actionItem=ReminderStore.all(context).firstOrNull{it.id==actionId} ?: return
+            if(intent.action=="com.timemate.reminder.SNOOZE") ReminderStore.snooze(context,actionItem)
+            context.getSystemService(android.app.NotificationManager::class.java).cancel(actionId.hashCode())
+            val close=Intent(context,ReminderRingingActivity::class.java).apply {
+                action="com.timemate.reminder.DISMISS_FROM_NOTIFICATION"
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            runCatching { context.startActivity(close) }
+            return
+        }
         if(intent.action==Intent.ACTION_BOOT_COMPLETED || intent.action==Intent.ACTION_MY_PACKAGE_REPLACED) {
             ReminderStore.all(context).filter{it.enabled}.forEach{ReminderStore.schedule(context,it)}; return
         }
@@ -82,10 +94,17 @@ class ReminderReceiver:BroadcastReceiver() {
         })
         val pi=PendingIntent.getActivity(context,id.hashCode(),open,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder=if(Build.VERSION.SDK_INT>=26) android.app.Notification.Builder(context,channel) else android.app.Notification.Builder(context)
+        val snoozeAction=PendingIntent.getBroadcast(context,id.hashCode() xor 0x1357,
+            Intent(context,ReminderReceiver::class.java).setAction("com.timemate.reminder.SNOOZE").putExtra("reminder_id",id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val doneAction=PendingIntent.getBroadcast(context,id.hashCode() xor 0x2468,
+            Intent(context,ReminderReceiver::class.java).setAction("com.timemate.reminder.DONE").putExtra("reminder_id",id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(id.hashCode(),builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(item.title)
             .setContentText(item.note.ifBlank{"زمان یادآوری فرا رسیده است"}).setCategory(android.app.Notification.CATEGORY_ALARM)
             .setVisibility(android.app.Notification.VISIBILITY_PUBLIC).setOngoing(true).setAutoCancel(false)
-            .setContentIntent(pi).setFullScreenIntent(pi,true).build())
+            .setContentIntent(pi).setFullScreenIntent(pi,true)
+            .addAction(0,"تعویق",snoozeAction).addAction(0,"انجام شد",doneAction).build())
         if(!isSnooze) {
             if(item.repeat==0) ReminderStore.save(context,ReminderStore.all(context).map{if(it.id==id) it.copy(enabled=false) else it})
             else ReminderStore.schedule(context,item)
