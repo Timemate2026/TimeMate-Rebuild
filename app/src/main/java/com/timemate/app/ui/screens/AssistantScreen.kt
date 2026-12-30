@@ -1,7 +1,14 @@
 package com.timemate.app.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -31,8 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import android.Manifest
-import android.content.pm.PackageManager
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 private val AssistantGold = Color(0xFFD8B56A)
@@ -42,90 +48,184 @@ private val AssistantBlack = Color(0xFF090A0D)
 @Composable
 fun AssistantScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var selectedMode by remember { mutableStateOf("لمسی") }
-    var recognizedText by remember { mutableStateOf("") }
-    var replyText by remember { mutableStateOf("سلام! من همراه صوتی TimeMate هستم. چه کاری برات انجام بدم؟") }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+    var mode by remember { mutableStateOf("لمسی") }
+    var recognized by remember { mutableStateOf("") }
+    var reply by remember { mutableStateOf("سلام! من همراه صوتی TimeMate هستم. چه کاری برات انجام بدم؟") }
+    var status by remember { mutableStateOf("تشخیص آفلاین در اولویت است؛ در صورت نبود، از سرویس گوشی استفاده می‌شود.") }
     var listening by remember { mutableStateOf(false) }
+    var continuous by remember { mutableStateOf(false) }
+    var wakeCommandPending by remember { mutableStateOf(false) }
+    var offline by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+
+    fun speak(text: String) {
+        reply = text
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "timemate_reply")
+    }
+
+    fun answer(text: String) {
+        recognized = text
+        val normalized = text.lowercase(Locale("fa", "IR")).replace("‌", " ")
+        val response = when {
+            normalized.contains("ساعت") || normalized.contains("time") -> {
+                val now = SimpleDateFormat("HH:mm", Locale("fa", "IR")).format(Date())
+                "الان ساعت $now هست عزیزم."
+            }
+            normalized.contains("سلام") -> "سلام عزیزم! خوش اومدی. چه کاری برات انجام بدم؟"
+            normalized.contains("کمک") -> "من اینجام تا در کارهای روزمره کمکت کنم. فعلاً می‌تونی ساعت رو ازم بپرسی."
+            normalized.contains("خداحافظ") -> "فعلاً عزیزم، هر وقت خواستی من اینجام."
+            else -> "صدات رو شنیدم: $text. این فرمان هنوز به قابلیت‌های من اضافه نشده."
+        }
+        speak(response)
+    }
+
+    fun stopSession() {
+        continuous = false
+        wakeCommandPending = false
+        listening = false
+        handler.removeCallbacksAndMessages(null)
+        runCatching { recognizer?.cancel() }
+        status = "گوش‌دادن متوقف شد."
+    }
+
+    fun startRecognition() {
+        val active = recognizer
+        if (active == null) {
+            status = "سرویس تشخیص گفتار روی این گوشی در دسترس نیست."
+            return
+        }
+        listening = true
+        status = if (offline) "در حال گوش‌دادن آفلاین..." else "در حال گوش‌دادن با سرویس گفتار گوشی..."
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "دارم گوش می‌دم...")
+        }
+        runCatching { active.startListening(intent) }.onFailure {
+            listening = false
+            status = "شروع تشخیص گفتار ممکن نشد؛ دوباره امتحان کن."
+        }
+    }
+
+    fun processResult(raw: String) {
+        val spoken = raw.trim()
+        if (mode == "بدون لمس" && !wakeCommandPending) {
+            val lower = spoken.lowercase(Locale("fa", "IR")).replace("‌", " ")
+            val wake = listOf("تایم میت", "تایم‌میت", "تایمیت", "time mate").firstOrNull { lower.contains(it) }
+            if (wake == null) {
+                status = "منتظر عبارت «تایم‌میت» هستم..."
+                handler.postDelayed({ if (continuous) startRecognition() }, 500)
+                return
+            }
+            val command = spoken.substringAfter(wake, "").trim()
+            if (command.isBlank()) {
+                wakeCommandPending = true
+                speak("جانم؟ گوش می‌دم.")
+                status = "فرمانت رو بگو..."
+                handler.postDelayed({ if (continuous) startRecognition() }, 700)
+                return
+            }
+            answer(command)
+            status = "دوباره منتظر «تایم‌میت» هستم..."
+        } else {
+            wakeCommandPending = false
+            answer(spoken)
+            status = if (mode == "مکالمه") "می‌تونی ادامه بدی..." else "پاسخ آماده شد."
+        }
+        if (continuous) handler.postDelayed({ if (continuous) startRecognition() }, 900)
+        else listening = false
+    }
 
     DisposableEffect(context) {
-        val engine = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale("fa", "IR")
+        lateinit var engine: TextToSpeech
+        engine = TextToSpeech(context) { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                val supported = configurePersianVoice(engine)
+                if (!supported) status = "دادهٔ صدای فارسی نصب نیست؛ از تنظیمات تبدیل متن به گفتار گوشی، فارسی را نصب کن."
             }
         }
         tts = engine
+
+        val localAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        offline = localAvailable
+        val speech = when {
+            localAvailable -> SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            SpeechRecognizer.isRecognitionAvailable(context) -> SpeechRecognizer.createSpeechRecognizer(context)
+            else -> null
+        }
+        recognizer = speech
+        speech?.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: android.os.Bundle?) { listening = true }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() { listening = false }
+            override fun onError(error: Int) {
+                listening = false
+                // Persian may not be installed for on-device recognition even when the device API exists.
+                if (offline && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                            error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
+                    runCatching { speech?.destroy() }
+                    offline = false
+                    val fallback = if (SpeechRecognizer.isRecognitionAvailable(context))
+                        SpeechRecognizer.createSpeechRecognizer(context) else null
+                    recognizer = fallback
+                    fallback?.setRecognitionListener(this)
+                    status = "بستهٔ آفلاین فارسی در دسترس نیست؛ به سرویس گفتار گوشی تغییر مسیر دادم."
+                    if (continuous) handler.postDelayed({ startRecognition() }, 600)
+                } else if (continuous) {
+                    status = "دوباره تلاش می‌کنم..."
+                    handler.postDelayed({ if (continuous) startRecognition() }, 900)
+                } else status = "گفتار تشخیص داده نشد؛ دوباره امتحان کن."
+            }
+            override fun onResults(results: android.os.Bundle?) {
+                val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (phrase.isNotBlank()) processResult(phrase)
+                else if (continuous) handler.postDelayed({ startRecognition() }, 500)
+                else listening = false
+            }
+            override fun onPartialResults(partialResults: android.os.Bundle?) {}
+            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+        })
         onDispose {
+            handler.removeCallbacksAndMessages(null)
+            runCatching { speech?.destroy() }
+            runCatching { recognizer?.destroy() }
             engine.stop()
             engine.shutdown()
             tts = null
+            recognizer = null
         }
     }
 
-    val speechLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        listening = false
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotBlank()) {
-                recognizedText = spoken
-                replyText = when {
-                    spoken.contains("سلام") -> "سلام عزیزم! خوشحالم که صدات رو می‌شنوم."
-                    spoken.contains("ساعت") -> "حتماً! برای اعلام ساعت، بخش ساعت TimeMate رو هم می‌تونیم به فرمان صوتی وصل کنیم."
-                    spoken.contains("کمک") -> "من اینجام تا در کارهای روزمره TimeMate کمکت کنم."
-                    else -> "صدات رو شنیدم: «$spoken». فعلاً دارم قابلیت‌های فرمان صوتی رو مرحله‌به‌مرحله یاد می‌گیرم."
-                }
-                tts?.speak(replyText, TextToSpeech.QUEUE_FLUSH, null, "timemate_assistant_reply")
-            }
-        }
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "دارم گوش می‌دم...")
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            }
-            listening = true
-            runCatching { speechLauncher.launch(intent) }.onFailure {
-                listening = false
-                replyText = "سرویس تشخیص گفتار روی این گوشی در دسترس نیست."
-            }
-        } else {
-            replyText = "برای شنیدن فرمانت، اجازه دسترسی به میکروفون لازمه."
-        }
+            continuous = mode != "لمسی"
+            startRecognition()
+        } else speak("برای شنیدن فرمانت، اجازهٔ دسترسی به میکروفون لازمه.")
     }
 
-    fun startListening() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "دارم گوش می‌دم...")
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            }
-            listening = true
-            runCatching { speechLauncher.launch(intent) }.onFailure {
-                listening = false
-                replyText = "سرویس تشخیص گفتار روی این گوشی در دسترس نیست."
-            }
-        } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    fun startAssistant() {
+        continuous = mode != "لمسی"
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            startRecognition()
+        else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     Column(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF202126), AssistantBlack, Color(0xFF030304)))
-        ).padding(horizontal = 22.dp, vertical = 18.dp),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF202126), AssistantBlack, Color(0xFF030304))))
+            .padding(horizontal = 22.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = .08f))
-                .clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                .clickable { stopSession(); onBack() }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "بازگشت", tint = AssistantCream)
             }
             Spacer(Modifier.weight(1f))
@@ -136,7 +236,6 @@ fun AssistantScreen(onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Spacer(Modifier.size(42.dp))
         }
-
         Spacer(Modifier.height(34.dp))
         Box(Modifier.size(224.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.size(218.dp).border(1.dp, AssistantGold.copy(alpha = .25f), CircleShape)
@@ -144,74 +243,78 @@ fun AssistantScreen(onBack: () -> Unit) {
             Box(Modifier.size(174.dp).shadow(22.dp, CircleShape)
                 .background(Brush.radialGradient(listOf(Color(0xFF66502A), Color(0xFF211B12), Color(0xFF101014))), CircleShape)
                 .border(2.dp, AssistantGold, CircleShape)
-                .clickable { startListening() }, contentAlignment = Alignment.Center) {
-                Icon(
-                    if (listening) Icons.Rounded.GraphicEq else Icons.Rounded.Mic,
-                    contentDescription = "شروع صحبت",
-                    tint = AssistantCream,
-                    modifier = Modifier.size(66.dp)
-                )
+                .clickable { if (listening && mode == "لمسی") stopSession() else startAssistant() },
+                contentAlignment = Alignment.Center) {
+                Icon(if (listening) Icons.Rounded.GraphicEq else Icons.Rounded.Mic,
+                    contentDescription = "شروع صحبت", tint = AssistantCream, modifier = Modifier.size(66.dp))
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text(
-            if (listening) "دارم گوش می‌دم..." else "برای صحبت، میکروفون رو لمس کن",
-            color = AssistantCream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            if (listening) "فرمانت رو با صدای واضح بگو" else "من آماده‌ام کمکت کنم",
-            color = Color.White.copy(alpha = .62f), fontSize = 13.sp,
-            modifier = Modifier.padding(top = 7.dp)
-        )
-
+        Text(if (listening) "دارم گوش می‌دم..." else "برای صحبت، میکروفون رو لمس کن",
+            color = AssistantCream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(status, color = Color.White.copy(alpha = .62f), fontSize = 12.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 7.dp))
         Spacer(Modifier.height(25.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                .background(Color.White.copy(alpha = .06f)).padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            listOf("لمسی", "مکالمه", "بدون لمس").forEach { mode ->
-                val active = selectedMode == mode
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                        .background(if (active) AssistantGold else Color.Transparent)
-                        .clickable { selectedMode = mode }
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(mode, color = if (active) AssistantBlack else Color.White,
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = .06f)).padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("لمسی", "مکالمه", "بدون لمس").forEach { item ->
+                val selected = mode == item
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                    .background(if (selected) AssistantGold else Color.Transparent)
+                    .clickable {
+                        if (mode != item) stopSession()
+                        mode = item
+                        status = when (item) {
+                            "لمسی" -> "برای هر فرمان، میکروفون رو لمس کن."
+                            "مکالمه" -> "بعد از شروع، برای فرمان‌های بعدی هم گوش می‌دم."
+                            else -> "تا وقتی این صفحه بازه، منتظر عبارت «تایم‌میت» می‌مونم."
+                        }
+                    }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                    Text(item, color = if (selected) AssistantBlack else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-
         Spacer(Modifier.height(22.dp))
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF17181D)).border(1.dp, AssistantGold.copy(alpha = .35f), RoundedCornerShape(20.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF17181D))
+            .border(1.dp, AssistantGold.copy(alpha = .35f), RoundedCornerShape(20.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("گفت‌وگوی ما", color = AssistantGold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(if (recognizedText.isBlank()) "هنوز چیزی نگفتی..." else "تو گفتی: $recognizedText",
+            Text(if (recognized.isBlank()) "هنوز چیزی نگفتی..." else "تو گفتی: $recognized",
                 color = Color.White.copy(alpha = .72f), fontSize = 13.sp)
-            Text(replyText, color = Color.White, fontSize = 14.sp, lineHeight = 22.sp)
+            Text(reply, color = Color.White, fontSize = 14.sp, lineHeight = 22.sp)
         }
-
         Spacer(Modifier.height(18.dp))
         Text("می‌تونی از من بپرسی:", color = AssistantCream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(9.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("ساعت چنده؟", "کمکم کن", "سلام").forEach { sample ->
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
-                    .background(Color.White.copy(alpha = .07f)).border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(13.dp))
-                    .clickable { recognizedText = sample; replyText = "برای گفتن این فرمان، می‌تونی میکروفون رو لمس کنی." }
-                    .padding(vertical = 11.dp, horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha = .07f))
+                    .border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(13.dp))
+                    .clickable { answer(sample) }.padding(vertical = 11.dp, horizontal = 4.dp),
+                    contentAlignment = Alignment.Center) {
                     Text(sample, color = Color.White.copy(alpha = .86f), fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
             }
         }
         Spacer(Modifier.weight(1f))
-        Text("صدای فارسی دستگاه • لحن دوستانه", color = Color.White.copy(alpha = .42f), fontSize = 11.sp)
+        Text(if (offline) "تشخیص آفلاین فارسی در اولویت • صدای فارسی دستگاه"
+            else "تشخیص گفتار از سرویس گوشی • صدای فارسی دستگاه",
+            color = Color.White.copy(alpha = .42f), fontSize = 11.sp)
     }
+}
+
+private fun configurePersianVoice(engine: TextToSpeech): Boolean {
+    val result = engine.setLanguage(Locale("fa", "IR"))
+    if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) return false
+    val voices = engine.voices?.filter { it.locale.language == "fa" }.orEmpty()
+    val voice = voices.firstOrNull {
+        val name = it.name.lowercase(Locale.ROOT)
+        (name.contains("female") || name.contains("woman") || name.contains("fem")) &&
+            !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS)
+    } ?: voices.firstOrNull {
+        !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS)
+    } ?: voices.firstOrNull()
+    if (voice != null) engine.voice = voice
+    engine.setSpeechRate(0.94f)
+    return true
 }
