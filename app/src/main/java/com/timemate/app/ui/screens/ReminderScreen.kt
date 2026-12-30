@@ -1,6 +1,5 @@
 package com.timemate.app.ui.screens
 
-import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -127,9 +126,19 @@ private fun ReminderEditor(existing:ReminderItem?,onDismiss:()->Unit,onSave:(Rem
     var volume by remember(existing?.id){mutableFloatStateOf((existing?.volume ?: 70).toFloat())}
     var snooze by remember(existing?.id){mutableIntStateOf(existing?.snooze ?: 10)}
     val cal= remember(existing?.id){Calendar.getInstance().apply{timeInMillis=existing?.at ?: (System.currentTimeMillis()+600_000L)}}
-    var dateLabel by remember { mutableStateOf(SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date(cal.timeInMillis))) }
+    var dateLabel by remember { mutableStateOf(formatJalaliDate(cal.timeInMillis)) }
     var timeLabel by remember { mutableStateOf(String.format(Locale.US,"%02d:%02d",cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE))) }
     var error by remember{mutableStateOf(false)}
+    var showJalaliPicker by remember { mutableStateOf(false) }
+    if(showJalaliPicker) JalaliDatePickerDialog(
+        initialMillis=cal.timeInMillis,
+        onDismiss={showJalaliPicker=false},
+        onDateSelected={millis->
+            cal.timeInMillis=millis
+            dateLabel=formatJalaliDate(millis)
+            showJalaliPicker=false
+        }
+    )
     AlertDialog(onDismissRequest=onDismiss,containerColor=Color(0xFFFBFAFF),
         title={Text(if(existing==null)"یادآور جدید" else "ویرایش یادآور",fontWeight=FontWeight.ExtraBold,color=RInk)},
         text={
@@ -140,8 +149,7 @@ private fun ReminderEditor(existing:ReminderItem?,onDismiss:()->Unit,onSave:(Rem
                 Spacer(Modifier.height(12.dp))
                 Text("زمان یادآوری",fontWeight=FontWeight.Bold,color=RPurple)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick={DatePickerDialog(context,{_,y,m,d->cal.set(y,m,d);dateLabel=SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date(cal.timeInMillis))},
-                        cal.get(Calendar.YEAR),cal.get(Calendar.MONTH),cal.get(Calendar.DAY_OF_MONTH)).show()},modifier=Modifier.weight(1f)) {Text(dateLabel)}
+                    OutlinedButton(onClick={showJalaliPicker=true},modifier=Modifier.weight(1f)) {Text(dateLabel)}
                     OutlinedButton(onClick={TimePickerDialog(context,{_,h,m->cal.set(Calendar.HOUR_OF_DAY,h);cal.set(Calendar.MINUTE,m);timeLabel=String.format(Locale.US,"%02d:%02d",h,m)},
                         cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE),true).show()},modifier=Modifier.weight(1f)){Text(timeLabel)}
                 }
