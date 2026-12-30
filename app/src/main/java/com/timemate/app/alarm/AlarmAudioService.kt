@@ -82,11 +82,24 @@ class AlarmAudioService : Service() {
             .setAutoCancel(false)
             .setFullScreenIntent(open, true)
             .setContentIntent(open)
+            .addAction(0, "تعویق", alarmActionPending(intent, "SNOOZE"))
+            .addAction(0, "انجام شد", alarmActionPending(intent, "DONE"))
             .build()
 
         startForeground(4107, notification)
         play(intent)
         return START_NOT_STICKY
+    }
+
+
+    private fun alarmActionPending(source: Intent?, action: String): PendingIntent {
+        val actionIntent = Intent(this, AlarmNotificationActionReceiver::class.java).apply {
+            this.action = action
+            source?.extras?.let { putExtras(it) }
+        }
+        val id = source?.getLongExtra(AlarmScheduler.EXTRA_ID, 0L) ?: 0L
+        return PendingIntent.getBroadcast(this, id.toInt() xor if (action == "SNOOZE") 0x1357 else 0x2468,
+            actionIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     private fun play(intent: Intent?) {
