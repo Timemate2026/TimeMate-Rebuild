@@ -111,6 +111,14 @@ private fun worldCityFromZone(id: String): WorldCity {
     return WorldCity(city, country, id, flag, persianCityAliases[id].orEmpty() + listOf(englishCity, englishCountry))
 }
 
+private fun safeWorldZoneId(id: String): ZoneId =
+    try {
+        ZoneId.of(id)
+    } catch (_: Exception) {
+        // java.util.TimeZone safely resolves legacy/alias IDs without crashing the screen.
+        java.util.TimeZone.getTimeZone(id).toZoneId()
+    }
+
 private val worldCities: List<WorldCity> by lazy {
     java.util.TimeZone.getAvailableIDs()
         .filter { it.contains("/") && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
@@ -213,7 +221,7 @@ fun WorldClockScreen(onBack: () -> Unit) {
                 item { Text("برای افزودن ساعت، شهر موردنظرت را جست‌وجو و انتخاب کن.", color = Color(0xFF858595), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp)) }
             } else {
                 items(selected, key = { it.city + it.zone }) { city ->
-                    val cityTime = remember(nowTick, city.zone) { ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowTick), ZoneId.of(city.zone)) }
+                    val cityTime = remember(nowTick, city.zone) { ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowTick), safeWorldZoneId(city.zone)) }
                     Row(
                         Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp))
                             .border(1.4.dp, Color(0xFFB99A62), RoundedCornerShape(20.dp)).padding(15.dp),
