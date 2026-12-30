@@ -68,6 +68,7 @@ fun AssistantScreen(
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     var pendingSpeech by remember { mutableStateOf<String?>(null) }
+    var pendingCommandPrefix by remember { mutableStateOf<String?>(null) }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
 
     fun speak(text: String) {
@@ -87,7 +88,11 @@ fun AssistantScreen(
 
     fun answer(text: String) {
         recognized = text
-        val normalized = text.lowercase(Locale("fa", "IR")).replace("‌", " ")
+        val prefix = pendingCommandPrefix
+        val wasPending = !prefix.isNullOrBlank()
+        val commandText = if (wasPending) "$prefix $text" else text
+        pendingCommandPrefix = null
+        val normalized = normalizeAssistantText(commandText)
         val startVerb = listOf("شروع", "فعال", "روشن", "اجرا", "بزن", "راه بنداز", "راه‌انداز").any { normalized.contains(it) }
         val wantsStopwatch = normalized.contains("کرنومتر") || normalized.contains("زمان سنج") || normalized.contains("زمان‌سنج")
         if (wantsStopwatch && startVerb) {
@@ -97,9 +102,9 @@ fun AssistantScreen(
         }
 
         val wantsCountdown = normalized.contains("شمارش معکوس") || normalized.contains("تایمر") || normalized.contains("معکوس")
-        if (wantsCountdown && startVerb) {
-            val duration = parseVoiceDuration(text)
-            if (duration == null) speak("مدت زمان رو هم بگو؛ مثلاً شمارش معکوس ده دقیقه رو شروع کن.")
+        if (wantsCountdown && (startVerb || wasPending)) {
+            val duration = parseVoiceDuration(commandText)
+            if (duration == null) { pendingCommandPrefix = commandText; speak("مدت زمان رو بگو؛ مثلاً ده دقیقه.") }
             else {
                 speak("حتماً، شمارش معکوس رو شروع می‌کنم.")
                 handler.postDelayed({ onStartCountdown(duration) }, 500)
@@ -108,9 +113,9 @@ fun AssistantScreen(
         }
 
         val wantsReminder = normalized.contains("یادآور") || normalized.contains("یادآوری")
-        if (wantsReminder && (startVerb || normalized.contains("بذار") || normalized.contains("ثبت"))) {
-            val parsed = parseVoiceAlarm(text)
-            if (parsed == null) speak("برای ثبت یادآور، ساعت رو هم بگو؛ مثلاً یادآور ساعت ۹ برای تماس.")
+        if (wantsReminder && (startVerb || wasPending || normalized.contains("بذار") || normalized.contains("ثبت") || normalized.contains("برای"))) {
+            val parsed = parseVoiceAlarm(commandText)
+            if (parsed == null) { pendingCommandPrefix = commandText; speak("ساعت یادآور رو بگو؛ مثلاً ساعت ۹ صبح.") }
             else {
                 val (hour, minute, title) = parsed
                 if (onCreateReminder(title, "", hour, minute)) speak("یادآور " + title + " ثبت شد.")
@@ -120,10 +125,11 @@ fun AssistantScreen(
         }
 
         val wantsMedicine = normalized.contains("دارو") || normalized.contains("داروی")
-        if (wantsMedicine && (startVerb || normalized.contains("ثبت") || normalized.contains("یادآور"))) {
-            val parsed = parseVoiceMedicine(text)
+        if (wantsMedicine && (startVerb || wasPending || normalized.contains("ثبت") || normalized.contains("یادآور"))) {
+            val parsed = parseVoiceMedicine(commandText)
             if (parsed == null) {
-                speak("برای ثبت برنامه دارو، نام دارو، مقدار مصرف و فاصله تکرار رو بگو؛ مثلاً داروی ویتامین، مقدار یک قرص، هر ۸ ساعت.")
+                pendingCommandPrefix = commandText
+                speak("نام دارو، مقدار مصرف و فاصله تکرار رو کامل بگو؛ مثلاً داروی ویتامین، مقدار یک قرص، هر ۸ ساعت.")
             } else if (onCreateMedicine(parsed.first, parsed.second, parsed.third)) {
                 speak("برنامه یادآوری داروی " + parsed.first + " ثبت شد. زمان شروع یک دقیقه دیگه تنظیم شد؛ شرایط پایان رو در صفحه دارو بررسی کن.")
             } else speak("ثبت برنامه دارو انجام نشد؛ دوباره امتحان کن.")
@@ -131,19 +137,20 @@ fun AssistantScreen(
         }
 
         if (normalized.contains("ساعت جهانی") || normalized.contains("ساعت شهر")) {
-            val city = extractWorldCity(text)
+            val city = extractWorldCity(commandText)
             if (city != null) {
                 speak("صفحه ساعت جهانی رو با جست‌وجوی " + city + " باز می‌کنم.")
                 handler.postDelayed({ onOpenWorldClock(city) }, 500)
-            } else speak("اسم شهر موردنظرت رو هم بگو؛ مثلاً ساعت جهانی توکیو.")
+            } else { pendingCommandPrefix = commandText; speak("اسم شهر موردنظرت رو بگو؛ مثلاً تهران یا توکیو.") }
             return
         }
 
         val wantsAlarm = normalized.contains("آلارم") || normalized.contains("بیدارباش") || normalized.contains("زنگ بیدارباش")
-        if (wantsAlarm && (startVerb || normalized.contains("بذار") || normalized.contains("تنظیم"))) {
-            val parsed = parseVoiceAlarm(text)
+        if (wantsAlarm && (startVerb || wasPending || normalized.contains("بذار") || normalized.contains("تنظیم"))) {
+            val parsed = parseVoiceAlarm(commandText)
             if (parsed == null) {
-                speak("حتماً. ساعت آلارم رو واضح‌تر بگو؛ مثلاً ساعت ۱۱ شب.")
+                pendingCommandPrefix = commandText
+                speak("حتماً. ساعت آلارم رو بگو؛ مثلاً ساعت ۱۱ شب.")
                 return
             }
             val (hour, minute, label) = parsed
@@ -174,6 +181,7 @@ fun AssistantScreen(
         wakeCommandPending = false
         listening = false
         handler.removeCallbacksAndMessages(null)
+        pendingCommandPrefix = null
         runCatching { recognizer?.cancel() }
         status = "گوش‌دادن متوقف شد."
     }
@@ -450,6 +458,12 @@ private fun parseVoiceAlarm(raw: String): Triple<Int, Int, String>? {
     return Triple(hour, minute, label)
 }
 
+private fun normalizeAssistantText(value: String): String =
+    normalizeAssistantDigits(value.lowercase(Locale("fa", "IR")))
+        .replace("ي", "ی").replace("ك", "ک")
+        .replace("‌", " ").replace(Regex("[،؛.!؟]+"), " ")
+        .replace(Regex("\\s+"), " ").trim()
+
 private fun normalizeAssistantDigits(value: String): String = value
     .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
     .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9')
@@ -457,18 +471,26 @@ private fun normalizeAssistantDigits(value: String): String = value
     .replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')
 
 private fun parseVoiceDuration(raw: String): Long? {
-    val s = normalizeAssistantDigits(raw.lowercase(Locale("fa","IR")).replace("‌"," "))
-    val numeric = Regex("(\\d+)\\s*(ثانیه|دقیقه|ساعت)").find(s)
-    val words = mapOf("یک" to 1L, "یه" to 1L, "دو" to 2L, "سه" to 3L, "چهار" to 4L,
-        "پنج" to 5L, "شش" to 6L, "هفت" to 7L, "هشت" to 8L, "نه" to 9L, "ده" to 10L,
-        "یازده" to 11L, "دوازده" to 12L, "پانزده" to 15L, "بیست" to 20L, "سی" to 30L,
-        "چهل" to 40L, "پنجاه" to 50L, "شصت" to 60L)
-    val wordMatch = Regex("(یک|یه|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|یازده|دوازده|پانزده|بیست|سی|چهل|پنجاه|شصت)\\s*(ثانیه|دقیقه|ساعت)").find(s)
-    val match = numeric ?: wordMatch ?: return null
-    val n = if (numeric != null) numeric.groupValues[1].toLongOrNull() ?: return null
-        else words[match.groupValues[1]] ?: return null
-    val unit = when(match.groupValues[2]) { "ساعت" -> 3_600_000L; "دقیقه" -> 60_000L; else -> 1_000L }
-    return (n * unit).takeIf { it in 1_000L..86_400_000L }
+    val s = normalizeAssistantText(raw)
+    val words = mapOf(
+        "یک" to 1L, "یه" to 1L, "دو" to 2L, "سه" to 3L, "چهار" to 4L,
+        "پنج" to 5L, "شش" to 6L, "هفت" to 7L, "هشت" to 8L, "نه" to 9L,
+        "ده" to 10L, "یازده" to 11L, "دوازده" to 12L, "سیزده" to 13L,
+        "چهارده" to 14L, "پانزده" to 15L, "شانزده" to 16L, "هفده" to 17L,
+        "هجده" to 18L, "نوزده" to 19L, "بیست" to 20L, "سی" to 30L,
+        "چهل" to 40L, "پنجاه" to 50L, "شصت" to 60L
+    )
+    val unitMs = mapOf("ساعت" to 3_600_000L, "دقیقه" to 60_000L, "ثانیه" to 1_000L)
+    var total = 0L
+    var found = false
+    val pattern = Regex("(\\d+|یک|یه|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|یازده|دوازده|سیزده|چهارده|پانزده|شانزده|هفده|هجده|نوزده|بیست|سی|چهل|پنجاه|شصت)\\s*(ساعت|دقیقه|ثانیه)")
+    for (match in pattern.findAll(s)) {
+        val amount = match.groupValues[1].toLongOrNull() ?: words[match.groupValues[1]] ?: continue
+        val unit = unitMs[match.groupValues[2]] ?: continue
+        total += amount * unit
+        found = true
+    }
+    return total.takeIf { found && it in 1_000L..86_400_000L }
 }
 
 private fun parseVoiceMedicine(raw: String): Triple<String,String,Int>? {
