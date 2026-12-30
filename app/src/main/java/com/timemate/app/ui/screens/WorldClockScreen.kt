@@ -162,8 +162,8 @@ fun WorldClockScreen(onBack: () -> Unit) {
                 if (matches.isEmpty()) {
                     item { Text("نتیجه‌ای پیدا نشد؛ نام شهر را فارسی یا انگلیسی امتحان کن.", color = Color(0xFF858595), modifier = Modifier.padding(vertical = 10.dp)) }
                 } else {
-                    items(matches, key = { it.zone }) { city ->
-                        val alreadyAdded = selected.any { it.zone == city.zone }
+                    items(matches, key = { it.city + it.zone }) { city ->
+                        val alreadyAdded = selected.any { it.city == city.city && it.zone == city.zone }
                         Row(
                             Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp))
                                 .border(1.dp, Color(0xFFD8E8E3), RoundedCornerShape(16.dp))
@@ -188,7 +188,7 @@ fun WorldClockScreen(onBack: () -> Unit) {
             if (selected.isEmpty()) {
                 item { Text("برای افزودن ساعت، شهر موردنظرت را جست‌وجو و انتخاب کن.", color = Color(0xFF858595), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp)) }
             } else {
-                items(selected, key = { it.zone }) { city ->
+                items(selected, key = { it.city + it.zone }) { city ->
                     val cityTime = remember(nowTick, city.zone) { ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowTick), ZoneId.of(city.zone)) }
                     Row(
                         Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp))
