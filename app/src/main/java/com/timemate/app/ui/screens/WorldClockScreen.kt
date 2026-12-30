@@ -115,8 +115,8 @@ private val worldCities: List<WorldCity> by lazy {
         .distinct().sorted().map(::worldCityFromZone)
 }
 @Composable
-fun WorldClockScreen(onBack: () -> Unit) {
-    var query by remember { mutableStateOf("") }
+fun WorldClockScreen(onBack: () -> Unit, initialQuery: String = "") {
+    var query by remember { mutableStateOf(initialQuery) }
     var nowTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val selected = remember { mutableStateListOf<WorldCity>() }
     val transition = rememberInfiniteTransition(label = "worldClockEmoji")
