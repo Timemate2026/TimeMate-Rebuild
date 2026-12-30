@@ -105,7 +105,7 @@ fun DigitalClock(modifier:Modifier=Modifier) {
         }
         Box(Modifier.align(Alignment.Center).offset(y=27.dp).size(width=32.dp,height=21.dp)
             .clickable{calendarOpen=true},contentAlignment=Alignment.Center){
-            Text(watchAscii(today.day.toString()),color=Color(0xFF111111),fontSize=13.sp,fontWeight=FontWeight.Bold)
+            Text(watchAscii(today.day.toString()),color=Color(0xFF111111),fontSize=15.sp,fontWeight=FontWeight.Bold)
         }
     }
     if(calendarOpen) WatchCalendarDialog(today){calendarOpen=false}
@@ -161,10 +161,11 @@ private fun WatchCalendarDialog(today:WatchJDate,onDismiss:()->Unit){
                         }
                     }
                 }
-                if(shownYear==today.year&&shownMonth==today.month){
-                    Text("امروز",color=WatchGold,fontSize=12.sp,fontWeight=FontWeight.Bold,
-                        modifier=Modifier.padding(top=10.dp))
-                }
+                Text("امروز",color=WatchGold,fontSize=13.sp,fontWeight=FontWeight.Bold,
+                    modifier=Modifier.padding(top=10.dp).clickable {
+                        shownYear=today.year
+                        shownMonth=today.month
+                    }.padding(horizontal=18.dp, vertical=6.dp))
             }
         }
     }
