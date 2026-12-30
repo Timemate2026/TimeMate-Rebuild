@@ -46,7 +46,7 @@ private val AssistantCream = Color(0xFFFFE6A6)
 private val AssistantBlack = Color(0xFF090A0D)
 
 @Composable
-fun AssistantScreen(onBack: () -> Unit) {
+fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit) {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var mode by remember { mutableStateOf("لمسی") }
@@ -68,6 +68,13 @@ fun AssistantScreen(onBack: () -> Unit) {
     fun answer(text: String) {
         recognized = text
         val normalized = text.lowercase(Locale("fa", "IR")).replace("‌", " ")
+        val startVerb = listOf("شروع", "فعال", "روشن", "اجرا", "بزن", "راه بنداز", "راه‌انداز").any { normalized.contains(it) }
+        val wantsStopwatch = normalized.contains("کرنومتر") || normalized.contains("زمان سنج") || normalized.contains("زمان‌سنج")
+        if (wantsStopwatch && startVerb) {
+            speak("حتماً، کرنومتر رو باز می‌کنم و شروعش می‌کنم.")
+            onStartStopwatch()
+            return
+        }
         val response = when {
             normalized.contains("ساعت") || normalized.contains("time") -> {
                 val now = SimpleDateFormat("HH:mm", Locale("fa", "IR")).format(Date())
