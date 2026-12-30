@@ -97,7 +97,7 @@ fun ReminderScreen(onBack:()->Unit) {
                                 Text(item.title,fontSize=16.sp,fontWeight=FontWeight.Bold,color=RInk)
                                 if(item.note.isNotBlank()) Text(item.note,fontSize=12.sp,color=RMuted,maxLines=2)
                                 Spacer(Modifier.height(5.dp))
-                                Text(SimpleDateFormat("yyyy/MM/dd  •  HH:mm",Locale.getDefault()).format(Date(if(item.enabled) ReminderStore.next(item) else item.at)),
+                                Text(formatJalaliDate(if(item.enabled) ReminderStore.next(item) else item.at)+"  •  "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(if(item.enabled) ReminderStore.next(item) else item.at)),
                                     fontSize=12.sp,color=RPurple,fontWeight=FontWeight.SemiBold)
                                 Text(when(item.repeat){1->"تکرار روزانه";2->"تکرار هفتگی";else->"فقط یک‌بار"} ,
                                     fontSize=11.sp,color=RMuted)
