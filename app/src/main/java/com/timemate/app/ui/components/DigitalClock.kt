@@ -60,7 +60,7 @@ fun DigitalClock(modifier: Modifier = Modifier) {
         )
         if (showJalali) {
             Text(
-                text = "$jalaliDay $jalaliMonth",
+                text = "${jalaliDay.trimStart('۰')} $jalaliMonth",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TextSecondary,
