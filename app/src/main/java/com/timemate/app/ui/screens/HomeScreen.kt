@@ -1,6 +1,10 @@
 package com.timemate.app.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -13,6 +17,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +34,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -49,6 +58,27 @@ data class HomeItem(
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
     val context = LocalContext.current
+    val appearancePrefs = remember(context) { context.getSharedPreferences("timemate_home_appearance", 0) }
+    var backgroundColor by remember { mutableIntStateOf(appearancePrefs.getInt("background_color", BackgroundLight.value.toInt())) }
+    var backgroundImageUri by remember { mutableStateOf(appearancePrefs.getString("background_image", null)?.let(Uri::parse)) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var showThemeChoices by remember { mutableStateOf(false) }
+    var showPalette by remember { mutableStateOf(false) }
+    var pendingColor by remember { mutableIntStateOf(backgroundColor) }
+    var pendingImage by remember { mutableStateOf<Uri?>(null) }
+    var showConfirmation by remember { mutableStateOf(false) }
+    var pendingDefault by remember { mutableStateOf(false) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            pendingImage = uri
+            pendingDefault = false
+            showConfirmation = true
+        }
+    }
+    val backgroundBitmap = remember(backgroundImageUri) {
+        backgroundImageUri?.let { uri -> runCatching { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val alarmPrefs = remember(context) { context.getSharedPreferences("timemate_alarms", 0) }
     var activeAlarmCount by remember { mutableIntStateOf(0) }
@@ -117,18 +147,17 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         HomeItem("دستیار صوتی", Icons.Rounded.Mic, "assistant")
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundLight)
-            .padding(horizontal = 20.dp)
-    ) {
+    Box(modifier = Modifier.fillMaxSize().background(Color(backgroundColor))) {
+        if (backgroundBitmap != null) Image(bitmap = backgroundBitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)
+        ) {
         Spacer(modifier = Modifier.height(24.dp))
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(top = 20.dp, bottom = 16.dp)
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 16.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -165,6 +194,21 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
+            Spacer(modifier = Modifier.weight(1f))
+            Box {
+                Icon(
+                    imageVector = Icons.Rounded.Menu,
+                    contentDescription = "منوی اصلی",
+                    tint = Color(0xFF171717),
+                    modifier = Modifier.size(34.dp).clickable { menuExpanded = true }
+                )
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("تغییر تم برنامه", fontWeight = FontWeight.SemiBold) },
+                        onClick = { menuExpanded = false; showThemeChoices = true }
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -255,6 +299,91 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 }
             }
         }
+    }
+
+    if (showThemeChoices) {
+        AlertDialog(
+            onDismissRequest = { showThemeChoices = false },
+            title = { Text("تغییر پس‌زمینه صفحه اصلی") },
+            text = {
+                Column {
+                    TextButton(onClick = { showThemeChoices = false; imagePicker.launch(arrayOf("image/*")) }) { Text("انتخاب عکس از گوشی") }
+                    TextButton(onClick = { showThemeChoices = false; showPalette = true }) { Text("انتخاب پالت رنگی") }
+                    TextButton(onClick = {
+                        showThemeChoices = false
+                        pendingDefault = true
+                        pendingImage = null
+                        pendingColor = BackgroundLight.value.toInt()
+                        showConfirmation = true
+                    }) { Text("حالت پیش‌فرض") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showThemeChoices = false }) { Text("بستن") } }
+        )
+    }
+
+    if (showPalette) {
+        val palette = listOf(0xFFF7F5F0, 0xFFF1E6D2, 0xFFE7EEF2, 0xFFE6EFE8, 0xFFF2E5E5, 0xFFECE7F4, 0xFFE9E3D8, 0xFFDCE3E8, 0xFFD8D0C2, 0xFFC9D8D0, 0xFFD7D2E5, 0xFFE8D2B8)
+        AlertDialog(
+            onDismissRequest = { showPalette = false },
+            title = { Text("انتخاب رنگ پس‌زمینه") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    palette.chunked(4).forEach { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            line.forEach { value ->
+                                Box(
+                                    modifier = Modifier.size(42.dp).background(Color(value), RoundedCornerShape(50))
+                                        .border(1.dp, Color.DarkGray, RoundedCornerShape(50))
+                                        .clickable {
+                                            pendingColor = value.toInt()
+                                            pendingImage = null
+                                            pendingDefault = false
+                                            showPalette = false
+                                            showConfirmation = true
+                                        }
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPalette = false }) { Text("انصراف") } }
+        )
+    }
+
+    if (showConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showConfirmation = false; pendingImage = null },
+            title = { Text("ثبت پس‌زمینه") },
+            text = {
+                Text(
+                    if (pendingDefault) "پس‌زمینه صفحه اصلی به حالت پیش‌فرض برنامه برگردد؟"
+                    else if (pendingImage != null) "این عکس به‌عنوان پس‌زمینه صفحه اصلی ثبت شود؟"
+                    else "این رنگ به‌عنوان پس‌زمینه صفحه اصلی ثبت شود؟"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (pendingDefault) {
+                        backgroundColor = BackgroundLight.value.toInt()
+                        backgroundImageUri = null
+                        appearancePrefs.edit().remove("background_image").putInt("background_color", backgroundColor).apply()
+                    } else if (pendingImage != null) {
+                        backgroundImageUri = pendingImage
+                        appearancePrefs.edit().putString("background_image", pendingImage.toString()).apply()
+                    } else {
+                        backgroundColor = pendingColor
+                        backgroundImageUri = null
+                        appearancePrefs.edit().remove("background_image").putInt("background_color", backgroundColor).apply()
+                    }
+                    pendingImage = null
+                    showConfirmation = false
+                }) { Text("ثبت نهایی") }
+            },
+            dismissButton = { TextButton(onClick = { showConfirmation = false; pendingImage = null }) { Text("انصراف") } }
+        )
+    }
     }
 }
 
