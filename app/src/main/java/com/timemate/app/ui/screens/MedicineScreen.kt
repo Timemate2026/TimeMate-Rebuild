@@ -1,6 +1,13 @@
 package com.timemate.app.ui.screens
 
 import android.widget.NumberPicker
+import android.media.MediaPlayer
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.CheckCircle
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,12 +68,7 @@ private val BG=Color(0xFFF5F4EE);private val INK=Color(0xFF203A37);private val J
  if(pickTime)WheelTime(cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE),{pickTime=false},{h,m->cal.set(Calendar.HOUR_OF_DAY,h);cal.set(Calendar.MINUTE,m);time=String.format(Locale.US,"%02d:%02d",h,m);pickTime=false})
  val bundledTones=remember{c.assets.list("alarm_sounds")?.filter{it.endsWith(".mp3",true)||it.endsWith(".wav",true)||it.endsWith(".ogg",true)||it.endsWith(".m4a",true)}?: emptyList()}
  val phonePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null){runCatching{c.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)};tone=uri.toString();toneTitle="آهنگ انتخابی گوشی"}}
- if(musicOpen)AlertDialog(onDismissRequest={musicOpen=false},containerColor=Color.White,title={Text("انتخاب آهنگ یادآور",color=INK,fontWeight=FontWeight.Bold)},text={Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
- Row(Modifier.fillMaxWidth().clickable{tone="default";toneTitle="صدای پیش‌فرض";musicOpen=false}.padding(8.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(tone=="default",{tone="default";toneTitle="صدای پیش‌فرض";musicOpen=false});Text("صدای پیش‌فرض",color=INK)}
- if(bundledTones.isNotEmpty())Text("آهنگ‌های برنامه",color=JADE,fontWeight=FontWeight.Bold)
- bundledTones.forEach{file->val key="asset:$file";val title=file.substringBeforeLast('.');Row(Modifier.fillMaxWidth().clickable{tone=key;toneTitle=title;musicOpen=false}.padding(8.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(tone==key,{tone=key;toneTitle=title;musicOpen=false});Text(title,color=INK)}}
- OutlinedButton(onClick={phonePicker.launch(arrayOf("audio/*"))},modifier=Modifier.fillMaxWidth()){Text("انتخاب آهنگ از گوشی")}
- }},confirmButton={TextButton(onClick={musicOpen=false}){Text("تأیید",color=JADE)}})
+ if(musicOpen)MedicineMusicPicker(tone,toneTitle,{musicOpen=false}){selectedTone,selectedTitle->tone=selectedTone;toneTitle=selectedTitle;musicOpen=false}
  AlertDialog(onDismissRequest=close,containerColor=Color(0xFFFFFEFA),title={Text(if(old==null)"ثبت برنامه دارویی" else "ویرایش دارو",color=INK,fontWeight=FontWeight.ExtraBold)},text={Column(Modifier.fillMaxWidth().heightIn(max=570.dp).verticalScroll(rememberScrollState())){
  OutlinedTextField(name,{name=it},label={Text("نام دارو")},singleLine=true,modifier=Modifier.fillMaxWidth());OutlinedTextField(dose,{dose=it},label={Text("مقدار مصرف")},singleLine=true,modifier=Modifier.fillMaxWidth())
  Text("تاریخ و ساعت شروع",color=JADE,fontWeight=FontWeight.Bold);Row{OutlinedButton({pickDate=true},Modifier.weight(1f)){Text(date,color=INK)};OutlinedButton({pickTime=true},Modifier.weight(1f)){Text(time,color=INK)}}
@@ -124,4 +126,135 @@ private fun WheelTime(h0:Int,m0:Int,close:()->Unit,done:(Int,Int)->Unit) {
   confirmButton={ TextButton(onClick={done(hour,minute)}) { Text("تأیید") } },
   dismissButton={ TextButton(onClick=close) { Text("انصراف") } }
  )
+}
+
+@Composable
+private fun MedicineMusicPicker(currentTone: String, currentTitle: String, onClose: () -> Unit, onSelect: (String, String) -> Unit) {
+    val context = LocalContext.current
+    var category by remember { mutableIntStateOf(0) }
+    var previewing by remember { mutableStateOf<String?>(null) }
+    var playing by remember { mutableStateOf(false) }
+    var chosenTone by remember { mutableStateOf(currentTone) }
+    var chosenTitle by remember { mutableStateOf(currentTitle) }
+    var manage by remember { mutableStateOf(false) }
+    var selectedDelete by remember { mutableStateOf(setOf<String>()) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    val prefs = remember { context.getSharedPreferences("timemate_music", 0) }
+    val customNames = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("custom_names", emptySet()) ?: emptySet()) } }
+    val customUris = remember { mutableStateMapOf<String, String>().apply {
+        (prefs.getStringSet("custom_pairs", emptySet()) ?: emptySet()).forEach { pair -> val p = pair.split("|", limit = 2); if (p.size == 2) put(p[0], p[1]) }
+    } }
+    val phonePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            val name = "آهنگ گوشی ${customNames.size + 1}"
+            customNames.add(name); customUris[name] = uri.toString()
+            prefs.edit().putStringSet("custom_names", customNames.toSet())
+                .putStringSet("custom_pairs", customUris.map { "${it.key}|${it.value}" }.toSet()).apply()
+            category = 2; chosenTone = uri.toString(); chosenTitle = name
+        }
+    }
+    fun stopPreview() {
+        runCatching { player?.stop(); player?.release() }
+        player = null; playing = false; previewing = null
+    }
+    BackHandler { if (playing) stopPreview() else if (manage) { manage = false; selectedDelete = emptySet() } else onClose() }
+    DisposableEffect(Unit) { onDispose { stopPreview() } }
+
+    Dialog(onDismissRequest = { stopPreview(); onClose() }) {
+        Surface(Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 620.dp), shape = RoundedCornerShape(25.dp), color = Color(0xFFFCFCFD), border = BorderStroke(1.dp, JADE)) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 620.dp).padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (manage) "مدیریت آهنگ‌ها" else "انتخاب آهنگ هشدار", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = INK, modifier = Modifier.weight(1f))
+                    if (!manage) TextButton(onClick = { manage = true; stopPreview() }) { Text("مدیریت", color = JADE, fontSize = 12.sp) }
+                    IconButton(onClick = { stopPreview(); onClose() }) { Icon(Icons.Rounded.Close, null, tint = MUTED) }
+                }
+                if (!manage) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("پیش‌فرض", "آهنگ‌های برنامه", "گوشی").forEachIndexed { i, title ->
+                            Box(Modifier.weight(1f).background(if (category == i) INK else Color(0xFFF0F0F1), RoundedCornerShape(10.dp)).clickable { category = i }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(title, color = if (category == i) Color.White else MUTED, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    when (category) {
+                        0 -> MedicineMusicRow("صدای پیش‌فرض", "default", chosenTone, onPreview = { key ->
+                            stopPreview()
+                            val p = MediaPlayer.create(context, android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI)
+                            player = p; previewing = key; playing = p != null
+                            p?.setOnCompletionListener { stopPreview() }; p?.start()
+                        }, onChoose = { chosenTone = "default"; chosenTitle = "صدای پیش‌فرض" })
+                        1 -> {
+                            val files = remember { context.assets.list("alarm_sounds")?.filter { it.endsWith(".mp3", true) || it.endsWith(".wav", true) || it.endsWith(".ogg", true) || it.endsWith(".m4a", true) } ?: emptyList() }
+                            if (files.isEmpty()) Text("فعلاً آهنگی در بسته برنامه پیدا نشد.", color = MUTED, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+                            files.forEach { file ->
+                                MedicineMusicRow(file.substringBeforeLast('.'), "asset:$file", chosenTone, onPreview = { key ->
+                                    stopPreview()
+                                    runCatching {
+                                        val afd = context.assets.openFd("alarm_sounds/$file")
+                                        val p = MediaPlayer()
+                                        p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length); afd.close()
+                                        p.prepare(); player = p; previewing = key; playing = true
+                                        p.setOnCompletionListener { stopPreview() }; p.start()
+                                    }
+                                }, onChoose = { chosenTone = "asset:$file"; chosenTitle = file.substringBeforeLast('.') })
+                            }
+                        }
+                        else -> {
+                            Button(onClick = { phonePicker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = INK), modifier = Modifier.fillMaxWidth()) { Icon(Icons.Rounded.FolderOpen, null); Spacer(Modifier.width(7.dp)); Text("انتخاب آهنگ از گوشی") }
+                            customNames.forEach { name ->
+                                val uri = customUris[name] ?: ""
+                                MedicineMusicRow(name, uri, chosenTone, onPreview = { key ->
+                                    stopPreview()
+                                    runCatching {
+                                        val p = MediaPlayer.create(context, Uri.parse(uri))
+                                        player = p; previewing = key; playing = p != null
+                                        p?.setOnCompletionListener { stopPreview() }; p?.start()
+                                    }
+                                }, onChoose = { chosenTone = uri; chosenTitle = name })
+                            }
+                        }
+                    }
+                    }
+                    Button(onClick = { stopPreview(); onSelect(chosenTone, chosenTitle) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = INK), shape = RoundedCornerShape(13.dp)) { Text("تأیید آهنگ", color = Color.White, fontWeight = FontWeight.Bold) }
+                } else {
+                    Text("آهنگ‌های اضافه‌شده از گوشی را برای حذف انتخاب کن.", color = MUTED, fontSize = 11.sp, modifier = Modifier.padding(vertical = 10.dp))
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    customNames.forEach { name ->
+                        Row(Modifier.fillMaxWidth().clickable { selectedDelete = if (name in selectedDelete) selectedDelete - name else selectedDelete + name }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = name in selectedDelete, onCheckedChange = { selectedDelete = if (it) selectedDelete + name else selectedDelete - name })
+                            Text(name, color = INK, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                        }
+                    }
+                    }
+                    Button(onClick = { showDeleteConfirm = true }, enabled = selectedDelete.isNotEmpty(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9D3434))) { Text("حذف موارد انتخاب‌شده") }
+                    if (showDeleteConfirm) AlertDialog(
+                        onDismissRequest = { showDeleteConfirm = false },
+                        title = { Text("حذف آهنگ‌ها؟") },
+                        text = { Text("فقط از فهرست TimeMate حذف می‌شوند؛ فایل اصلی گوشی پاک نمی‌شود.") },
+                        confirmButton = { TextButton(onClick = {
+                            customNames.removeAll(selectedDelete)
+                            selectedDelete.forEach { customUris.remove(it) }
+                            prefs.edit().putStringSet("custom_names", customNames.toSet()).putStringSet("custom_pairs", customUris.map { "${it.key}|${it.value}" }.toSet()).apply()
+                            selectedDelete = emptySet(); showDeleteConfirm = false; manage = false
+                        }) { Text("حذف", color = Color(0xFF9D3434)) } },
+                        dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("انصراف") } }
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun MedicineMusicRow(title: String, key: String, selected: String, onPreview: (String) -> Unit, onChoose: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, if (selected == key) JADE else Color(0xFFE7E7E9), RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onPreview(key) }) { Icon(Icons.Rounded.PlayArrow, "پخش آزمایشی", tint = JADE) }
+        Text(title, color = INK, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+        if (selected == key) Icon(Icons.Rounded.CheckCircle, "انتخاب‌شده", tint = JADE)
+        else TextButton(onClick = onChoose) { Text("انتخاب", color = INK, fontSize = 11.sp) }
+    }
 }
