@@ -44,14 +44,14 @@ class MedicineReceiver:BroadcastReceiver(){
   }
  }
  private fun escalationPending(c:Context,x:MedicineItem):PendingIntent = PendingIntent.getBroadcast(c,x.id.hashCode() xor 0x4D31,Intent(c,MedicineReceiver::class.java).setAction("com.timemate.medicine.ESCALATE").putExtra("id",x.id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
- private fun scheduleEscalation(c:Context,x:MedicineItem){val at=System.currentTimeMillis()+15000L;val am=c.getSystemService(AlarmManager::class.java);val pi=escalationPending(c,x);if(Build.VERSION.SDK_INT>=23)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)else am.set(AlarmManager.RTC_WAKEUP,at,pi)}
+ private fun scheduleEscalation(c:Context,x:MedicineItem,delay:Long=30000L){val at=System.currentTimeMillis()+delay;val am=c.getSystemService(AlarmManager::class.java);val pi=escalationPending(c,x);if(Build.VERSION.SDK_INT>=23)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)else am.set(AlarmManager.RTC_WAKEUP,at,pi)}
  private fun cancelEscalation(c:Context,id:String){val pi=PendingIntent.getBroadcast(c,id.hashCode() xor 0x4D31,Intent(c,MedicineReceiver::class.java).setAction("com.timemate.medicine.ESCALATE"),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE);c.getSystemService(AlarmManager::class.java).cancel(pi)}
  private fun escalate(c:Context,x:MedicineItem){
   val locked=runCatching{c.getSystemService(KeyguardManager::class.java).isKeyguardLocked}.getOrDefault(false)
   if(!locked){scheduleEscalation(c,x);return}
   val audio=c.getSystemService(AudioManager::class.java)
   val inCall=audio.mode==AudioManager.MODE_IN_CALL||audio.mode==AudioManager.MODE_IN_COMMUNICATION
-  if(inCall){runCatching{val tone=ToneGenerator(AudioManager.STREAM_NOTIFICATION,65);tone.startTone(ToneGenerator.TONE_PROP_BEEP,180);android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({runCatching{tone.release()}},250)};scheduleEscalation(c,x);return}
+  if(inCall){runCatching{val tone=ToneGenerator(AudioManager.STREAM_NOTIFICATION,65);tone.startTone(ToneGenerator.TONE_PROP_BEEP,180);android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({runCatching{tone.release()}},250)};scheduleEscalation(c,x,15000L);return}
   c.getSystemService(NotificationManager::class.java).cancel(x.id.hashCode())
   notify(c,x)
  }
