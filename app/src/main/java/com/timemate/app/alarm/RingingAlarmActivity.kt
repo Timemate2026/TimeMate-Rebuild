@@ -33,6 +33,7 @@ class RingingAlarmActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if(intent.action=="com.timemate.app.alarm.DISMISS_FROM_NOTIFICATION"){finish();return}
         alarmIntent = intent
         configureLockScreen()
         draw()
@@ -313,6 +314,7 @@ class RingingAlarmActivity : Activity() {
         super.onNewIntent(intent)
         alarmIntent = intent
         setIntent(intent)
+        if(intent.action=="com.timemate.app.alarm.DISMISS_FROM_NOTIFICATION"){stopAudio();finish();return}
         draw()
     }
 
