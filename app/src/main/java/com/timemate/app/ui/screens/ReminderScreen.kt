@@ -1,6 +1,7 @@
 package com.timemate.app.ui.screens
 
-import android.app.TimePickerDialog
+import android.widget.NumberPicker
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -102,7 +103,7 @@ fun ReminderScreen(onBack:()->Unit) {
                                     }
                                     Spacer(Modifier.height(7.dp))
                                     Text(formatJalaliDate(if(item.enabled) ReminderStore.next(item) else item.at)+"  •  "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(if(item.enabled) ReminderStore.next(item) else item.at)),
-                                        fontSize=13.sp,color=RPurple,fontWeight=FontWeight.SemiBold)
+                                        fontSize=16.sp,lineHeight=22.sp,color=RPurple,fontWeight=FontWeight.Bold)
                                     Text(when(item.repeat){1->"تکرار روزانه";2->"تکرار هفتگی";else->"فقط یک‌بار"} ,
                                         fontSize=12.sp,color=RMuted)
                                 }
@@ -110,14 +111,20 @@ fun ReminderScreen(onBack:()->Unit) {
                                     colors=SwitchDefaults.colors(checkedThumbColor=Color.White,checkedTrackColor=RMint))
                             }
                             Row(
-                                modifier=Modifier.fillMaxWidth().padding(start=12.dp,end=12.dp,top=1.dp),
-                                horizontalArrangement=Arrangement.spacedBy(18.dp),
+                                modifier=Modifier.align(Alignment.CenterHorizontally)
+                                    .padding(horizontal=10.dp)
+                                    .background(RLilac, RoundedCornerShape(bottomStart=15.dp,bottomEnd=15.dp))
+                                    .border(1.dp, Color(0xFFD8CDED), RoundedCornerShape(bottomStart=15.dp,bottomEnd=15.dp))
+                                    .padding(horizontal=8.dp, vertical=5.dp),
+                                horizontalArrangement=Arrangement.spacedBy(8.dp),
                                 verticalAlignment=Alignment.CenterVertically
                             ) {
-                                Text("ویرایش",fontSize=14.sp,color=RPurple,fontWeight=FontWeight.Bold,
-                                    modifier=Modifier.clickable{editing=item;editor=true}.padding(horizontal=5.dp,vertical=5.dp))
-                                Text("حذف",fontSize=14.sp,color=Color(0xFFCE666B),fontWeight=FontWeight.Bold,
-                                    modifier=Modifier.clickable{ReminderStore.delete(context,item.id);reload()}.padding(horizontal=5.dp,vertical=5.dp))
+                                Text("✎  ویرایش",fontSize=14.sp,color=RPurple,fontWeight=FontWeight.Bold,
+                                    modifier=Modifier.background(Color.White,RoundedCornerShape(10.dp))
+                                        .clickable{editing=item;editor=true}.padding(horizontal=15.dp,vertical=8.dp))
+                                Text("🗑  حذف",fontSize=14.sp,color=Color(0xFFBE555E),fontWeight=FontWeight.Bold,
+                                    modifier=Modifier.background(Color.White,RoundedCornerShape(10.dp))
+                                        .clickable{ReminderStore.delete(context,item.id);reload()}.padding(horizontal=15.dp,vertical=8.dp))
                             }
                         }
                     }
@@ -141,6 +148,12 @@ private fun ReminderEditor(existing:ReminderItem?,onDismiss:()->Unit,onSave:(Rem
     var timeLabel by remember { mutableStateOf(String.format(Locale.US,"%02d:%02d",cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE))) }
     var error by remember{mutableStateOf(false)}
     var showJalaliPicker by remember { mutableStateOf(false) }
+    var showScrollTimePicker by remember { mutableStateOf(false) }
+    if(showScrollTimePicker) SimpleScrollTimePickerDialog(
+        initialHour=cal.get(Calendar.HOUR_OF_DAY), initialMinute=cal.get(Calendar.MINUTE),
+        onDismiss={showScrollTimePicker=false},
+        onConfirm={h,m->cal.set(Calendar.HOUR_OF_DAY,h);cal.set(Calendar.MINUTE,m);timeLabel=String.format(Locale.US,"%02d:%02d",h,m);showScrollTimePicker=false}
+    )
     if(showJalaliPicker) JalaliDatePickerDialog(
         initialMillis=cal.timeInMillis,
         onDismiss={showJalaliPicker=false},
@@ -160,11 +173,16 @@ private fun ReminderEditor(existing:ReminderItem?,onDismiss:()->Unit,onSave:(Rem
                 Spacer(Modifier.height(12.dp))
                 Text("زمان یادآوری",fontWeight=FontWeight.Bold,color=RPurple)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick={showJalaliPicker=true},modifier=Modifier.weight(1f)) {Text(dateLabel)}
-                    OutlinedButton(onClick={TimePickerDialog(context,{_,h,m->cal.set(Calendar.HOUR_OF_DAY,h);cal.set(Calendar.MINUTE,m);timeLabel=String.format(Locale.US,"%02d:%02d",h,m)},
-                        cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE),true).show()},modifier=Modifier.weight(1f)){Text(timeLabel)}
+                    OutlinedButton(onClick={showJalaliPicker=true},modifier=Modifier.weight(1f)) {Text(dateLabel,fontSize=15.sp,fontWeight=FontWeight.Bold)}
+                    OutlinedButton(onClick={showScrollTimePicker=true},modifier=Modifier.weight(1f)){Text(timeLabel,fontSize=17.sp,fontWeight=FontWeight.Bold)}
                 }
                 Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth().background(RLilac,RoundedCornerShape(13.dp)).padding(horizontal=12.dp,vertical=10.dp),
+                    horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                    Text("تاریخ و زمان انتخاب‌شده",fontSize=13.sp,color=RInk,fontWeight=FontWeight.SemiBold)
+                    Text("$dateLabel  •  $timeLabel",fontSize=17.sp,color=RPurple,fontWeight=FontWeight.ExtraBold)
+                }
+                Spacer(Modifier.height(12.dp))
                 Text("تکرار",fontWeight=FontWeight.Bold,color=RPurple)
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     listOf("یک‌بار","روزانه","هفتگی").forEachIndexed{i,s->
@@ -192,4 +210,38 @@ private fun ReminderEditor(existing:ReminderItem?,onDismiss:()->Unit,onSave:(Rem
             else onSave(ReminderItem(existing?.id ?: ReminderStore.id(),title.trim(),note.trim(),cal.timeInMillis,repeat,true,volume.toInt(),snooze))
         }){Text("ثبت یادآور",fontWeight=FontWeight.Bold,color=RPurple)}},
         dismissButton={TextButton(onClick=onDismiss){Text("انصراف",color=RMuted)}})
+}
+
+
+@Composable
+private fun SimpleScrollTimePickerDialog(
+    initialHour:Int,
+    initialMinute:Int,
+    onDismiss:()->Unit,
+    onConfirm:(Int,Int)->Unit
+) {
+    var hour by remember { mutableIntStateOf(initialHour) }
+    var minute by remember { mutableIntStateOf(initialMinute) }
+    AlertDialog(
+        onDismissRequest=onDismiss,
+        containerColor=Color(0xFFFBFAFF),
+        title={Text("انتخاب زمان",fontWeight=FontWeight.ExtraBold,color=RInk)},
+        text={
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+                AndroidView(factory={ctx->NumberPicker(ctx).apply {
+                    minValue=0;maxValue=23;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)}
+                    value=hour
+                    setOnValueChangedListener{_,_,new->hour=new}
+                }},modifier=Modifier.width(90.dp).height(150.dp),update={it.value=hour})
+                Text(":",fontSize=28.sp,fontWeight=FontWeight.Bold,color=RPurple)
+                AndroidView(factory={ctx->NumberPicker(ctx).apply {
+                    minValue=0;maxValue=59;wrapSelectorWheel=true;setFormatter{String.format(Locale.US,"%02d",it)}
+                    value=minute
+                    setOnValueChangedListener{_,_,new->minute=new}
+                }},modifier=Modifier.width(90.dp).height(150.dp),update={it.value=minute})
+            }
+        },
+        confirmButton={TextButton(onClick={onConfirm(hour,minute)}){Text("تأیید",fontWeight=FontWeight.Bold,color=RPurple)}},
+        dismissButton={TextButton(onClick=onDismiss){Text("انصراف",color=RMuted)}}
+    )
 }
