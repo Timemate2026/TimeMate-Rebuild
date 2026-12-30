@@ -58,11 +58,23 @@ fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit) {
     var wakeCommandPending by remember { mutableStateOf(false) }
     var offline by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
+    var pendingSpeech by remember { mutableStateOf<String?>(null) }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
 
     fun speak(text: String) {
         reply = text
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "timemate_reply")
+        val engine = tts
+        if (engine != null && ttsReady) {
+            val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "timemate_reply")
+            if (result == TextToSpeech.ERROR) {
+                pendingSpeech = text
+                status = "پخش صدا انجام نشد؛ وضعیت صدای فارسی گوشی رو بررسی کن."
+            }
+        } else {
+            pendingSpeech = text
+            status = "در حال آماده‌سازی صدای فارسی..."
+        }
     }
 
     fun answer(text: String) {
@@ -153,7 +165,21 @@ fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit) {
         engine = TextToSpeech(context) { result ->
             if (result == TextToSpeech.SUCCESS) {
                 val supported = configurePersianVoice(engine)
-                if (!supported) status = "دادهٔ صدای فارسی نصب نیست؛ از تنظیمات تبدیل متن به گفتار گوشی، فارسی را نصب کن."
+                if (supported) {
+                    ttsReady = true
+                    val queued = pendingSpeech
+                    if (!queued.isNullOrBlank()) {
+                        engine.speak(queued, TextToSpeech.QUEUE_FLUSH, null, "timemate_reply")
+                        pendingSpeech = null
+                        status = "پاسخ صوتی آماده است."
+                    }
+                } else {
+                    ttsReady = false
+                    status = "صدای فارسی روی گوشی نصب یا پشتیبانی نمی‌شود؛ دادهٔ فارسی را در تنظیمات تبدیل متن به گفتار نصب کن."
+                }
+            } else {
+                ttsReady = false
+                status = "راه‌اندازی صدای گوشی ناموفق بود؛ موتور تبدیل متن به گفتار را بررسی کن."
             }
         }
         tts = engine
@@ -206,6 +232,8 @@ fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit) {
             runCatching { recognizer?.destroy() }
             engine.stop()
             engine.shutdown()
+            ttsReady = false
+            pendingSpeech = null
             tts = null
             recognizer = null
         }
