@@ -33,6 +33,7 @@
         <activity android:name=".reminder.ReminderRingingActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" android:showWhenLocked="true" android:turnScreenOn="true" />
         <service android:name=".alarm.AlarmAudioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".alarm.AlarmReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".alarm.AlarmNotificationActionReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".alarm.BootReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
