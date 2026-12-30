@@ -1,10 +1,16 @@
 package com.timemate.app.ui.screens
 
 import android.widget.NumberPicker
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -48,23 +54,37 @@ private val BG=Color(0xFFF5F4EE);private val INK=Color(0xFF203A37);private val J
 }
 @Composable private fun EmptyMed(a:String,b:String){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){Text("💊",fontSize=60.sp);Text(a,fontSize=19.sp,fontWeight=FontWeight.Bold,color=INK);Text(b,color=MUTED,textAlign=TextAlign.Center)}}}
 @Composable private fun MedEditor(old:MedicineItem?,close:()->Unit,save:(MedicineItem)->Unit){
- val c=LocalContext.current;var name by remember(old?.id){mutableStateOf(old?.name?:"")};var dose by remember(old?.id){mutableStateOf(old?.dose?:"")};var interval by remember(old?.id){mutableIntStateOf(old?.intervalMinutes?:480)};var mode by remember(old?.id){mutableIntStateOf(old?.stopMode?:0)};var count by remember(old?.id){mutableIntStateOf(old?.doseLimit?:10)};var vol by remember(old?.id){mutableFloatStateOf((old?.volume?:70).toFloat())};var snooze by remember(old?.id){mutableIntStateOf(old?.snoozeMinutes?:5)}
+ val c=LocalContext.current;var name by remember(old?.id){mutableStateOf(old?.name?:"")};var dose by remember(old?.id){mutableStateOf(old?.dose?:"")};var interval by remember(old?.id){mutableIntStateOf(old?.intervalMinutes?:480)};var mode by remember(old?.id){mutableIntStateOf(old?.stopMode?:0)};var count by remember(old?.id){mutableIntStateOf(old?.doseLimit?:10)};var intervalUnit by remember(old?.id){mutableIntStateOf(if((old?.intervalMinutes?:480)%60==0)0 else 1)};var intervalValue by remember(old?.id){mutableStateOf(if(intervalUnit==0)((old?.intervalMinutes?:480)/60).toString() else (old?.intervalMinutes?:480).toString())};var tone by remember(old?.id){mutableStateOf(old?.tone?:"default")};var toneTitle by remember(old?.id){mutableStateOf(old?.toneTitle?:"صدای پیش‌فرض")};var fade by remember(old?.id){mutableStateOf(old?.fadeIn?:true)};var musicOpen by remember{mutableStateOf(false)};var vol by remember(old?.id){mutableFloatStateOf((old?.volume?:70).toFloat())};var snooze by remember(old?.id){mutableIntStateOf(old?.snoozeMinutes?:5)}
  val cal=remember(old?.id){Calendar.getInstance().apply{timeInMillis=old?.startAt?:System.currentTimeMillis()+600000}};var date by remember{mutableStateOf(formatJalaliDate(cal.timeInMillis))};var time by remember{mutableStateOf(String.format(Locale.US,"%02d:%02d",cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE)))};val end=remember(old?.id){Calendar.getInstance().apply{timeInMillis=old?.endAt?:cal.timeInMillis+7*86400000L}};var endDate by remember{mutableStateOf(formatJalaliDate(end.timeInMillis))};var pickDate by remember{mutableStateOf(false)};var pickEnd by remember{mutableStateOf(false)};var pickTime by remember{mutableStateOf(false)};var error by remember{mutableStateOf(false)}
  if(pickDate)JalaliDatePickerDialog(cal.timeInMillis,{pickDate=false},{cal.timeInMillis=it;date=formatJalaliDate(it);pickDate=false})
  if(pickEnd)JalaliDatePickerDialog(end.timeInMillis,{pickEnd=false},{end.timeInMillis=it;endDate=formatJalaliDate(it);pickEnd=false})
  if(pickTime)WheelTime(cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE),{pickTime=false},{h,m->cal.set(Calendar.HOUR_OF_DAY,h);cal.set(Calendar.MINUTE,m);time=String.format(Locale.US,"%02d:%02d",h,m);pickTime=false})
- AlertDialog(onDismissRequest=close,containerColor=Color(0xFFFFFEFA),title={Text(if(old==null)"ثبت برنامه دارویی" else "ویرایش دارو",color=INK,fontWeight=FontWeight.ExtraBold)},text={Column(Modifier.fillMaxWidth().heightIn(max=570.dp)){
+ val phonePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null){runCatching{c.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)};tone=uri.toString();toneTitle="آهنگ انتخابی گوشی"}}
+ if(musicOpen)AlertDialog(onDismissRequest={musicOpen=false},containerColor=Color.White,title={Text("انتخاب آهنگ یادآور",color=INK,fontWeight=FontWeight.Bold)},text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+ Row(Modifier.fillMaxWidth().clickable{tone="default";toneTitle="صدای پیش‌فرض";musicOpen=false}.padding(8.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(tone=="default",{tone="default";toneTitle="صدای پیش‌فرض";musicOpen=false});Text("صدای پیش‌فرض",color=INK)}
+ OutlinedButton(onClick={phonePicker.launch(arrayOf("audio/*"))},modifier=Modifier.fillMaxWidth()){Text("انتخاب آهنگ از گوشی")}
+ }},confirmButton={TextButton(onClick={musicOpen=false}){Text("تأیید",color=JADE)}})
+ AlertDialog(onDismissRequest=close,containerColor=Color(0xFFFFFEFA),title={Text(if(old==null)"ثبت برنامه دارویی" else "ویرایش دارو",color=INK,fontWeight=FontWeight.ExtraBold)},text={Column(Modifier.fillMaxWidth().heightIn(max=570.dp).verticalScroll(rememberScrollState())){
  OutlinedTextField(name,{name=it},label={Text("نام دارو")},singleLine=true,modifier=Modifier.fillMaxWidth());OutlinedTextField(dose,{dose=it},label={Text("مقدار مصرف")},singleLine=true,modifier=Modifier.fillMaxWidth())
  Text("تاریخ و ساعت شروع",color=JADE,fontWeight=FontWeight.Bold);Row{OutlinedButton({pickDate=true},Modifier.weight(1f)){Text(date,color=INK)};OutlinedButton({pickTime=true},Modifier.weight(1f)){Text(time,color=INK)}}
- Text("فاصله تکرار",color=JADE,fontWeight=FontWeight.Bold);Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf(30,60,120,240,480,720).forEach{FilterChip(interval==it,{interval=it},{Text(intervalLabel(it))})}}
- OutlinedTextField(interval.toString(),{it.toIntOrNull()?.let{v->if(v in 1..10080)interval=v}},label={Text("فاصله دلخواه به دقیقه")},singleLine=true,modifier=Modifier.fillMaxWidth())
+ Text("فاصله تکرار",color=JADE,fontWeight=FontWeight.Bold)
+ OutlinedTextField(value=intervalValue,onValueChange={v->if(v.length<=4&&v.all{ch->ch.isDigit()})intervalValue=v},label={Text("عدد فاصله تکرار")},placeholder={Text("مثلاً ۸")},singleLine=true,modifier=Modifier.fillMaxWidth())
+ Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(18.dp),verticalAlignment=Alignment.CenterVertically){
+ Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{intervalUnit=0}){RadioButton(selected=intervalUnit==0,onClick={intervalUnit=0},colors=RadioButtonDefaults.colors(selectedColor=JADE));Text("ساعت",color=INK)}
+ Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{intervalUnit=1}){RadioButton(selected=intervalUnit==1,onClick={intervalUnit=1},colors=RadioButtonDefaults.colors(selectedColor=JADE));Text("دقیقه",color=INK)}
+ }
  Text("شرایط پایان",color=JADE,fontWeight=FontWeight.Bold);listOf("توقف دستی","پس از تعداد مصرف","در تاریخ مشخص").forEachIndexed{i,s->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(mode==i,{mode=i});Text(s,color=INK)}}
  if(mode==1)OutlinedTextField(count.toString(),{it.toIntOrNull()?.let{v->count=v.coerceIn(1,999)}},label={Text("تعداد نوبت مصرف")},singleLine=true)
  if(mode==2)OutlinedButton({pickEnd=true},Modifier.fillMaxWidth()){Text("تاریخ پایان: "+endDate,color=INK)}
- Text("حجم صدا: "+vol.toInt()+"٪",color=INK);Slider(vol,{vol=it},valueRange=0f..100f)
+ Text("آهنگ یادآور دارو",color=JADE,fontWeight=FontWeight.Bold)
+ OutlinedButton(onClick={musicOpen=true},modifier=Modifier.fillMaxWidth()){Text("♫  "+toneTitle,color=INK)}
+ Row(verticalAlignment=Alignment.CenterVertically){Text("بلندی صدا",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold);Text(vol.toInt().toString()+"٪",color=JADE,fontWeight=FontWeight.Bold)}
+ Slider(vol,{vol=it},valueRange=0f..100f,colors=SliderDefaults.colors(thumbColor=JADE,activeTrackColor=JADE))
+ Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("افزایش تدریجی صدا",color=INK,fontWeight=FontWeight.Bold);Text("رسیدن به ولوم انتخابی طی ۱ دقیقه",fontSize=11.sp,color=MUTED)};Switch(checked=fade,onCheckedChange={fade=it},colors=SwitchDefaults.colors(checkedTrackColor=JADE))}
  Row(verticalAlignment=Alignment.CenterVertically){Text("تعویق",Modifier.weight(1f),color=INK);listOf(3,5,10,15).forEach{FilterChip(snooze==it,{snooze=it},{Text(it.toString()+" دقیقه")})}}
  if(error)Text("نام دارو و زمان شروع معتبر را وارد کن.",color=Color.Red)
- }},confirmButton={TextButton(onClick={cal.set(Calendar.SECOND,0);if(name.isBlank()||cal.timeInMillis<=System.currentTimeMillis())error=true else{end.set(Calendar.HOUR_OF_DAY,23);end.set(Calendar.MINUTE,59);save(MedicineItem(old?.id?:MedicineStore.id(),name.trim(),dose.trim(),cal.timeInMillis,interval,mode,count,if(mode==2)end.timeInMillis else 0L,vol.toInt(),snooze,true))}}){Text("ذخیره",color=JADE,fontWeight=FontWeight.Bold)}},dismissButton={TextButton(close){Text("انصراف",color=MUTED)}})
+ }},confirmButton={TextButton(onClick={cal.set(Calendar.SECOND,0);if(name.isBlank()||cal.timeInMillis<=System.currentTimeMillis())error=true else{end.set(Calendar.HOUR_OF_DAY,23);end.set(Calendar.MINUTE,59);val raw=intervalValue.toIntOrNull();val minutes=if(intervalUnit==0)(raw?:0)*60 else (raw?:0)
+ if(raw==null||raw<1||minutes !in 1..10080){error=true}else save(MedicineItem(old?.id?:MedicineStore.id(),name.trim(),dose.trim(),cal.timeInMillis,minutes,mode,count,if(mode==2)end.timeInMillis else 0L,vol.toInt(),snooze,true,tone,toneTitle,fade))}}){Text("ذخیره",color=JADE,fontWeight=FontWeight.Bold)}},dismissButton={TextButton(close){Text("انصراف",color=MUTED)}})
 }
 private fun intervalLabel(minutes:Int):String = if(minutes%60==0) "${minutes/60} ساعت" else "${minutes} دقیقه"
 
