@@ -72,7 +72,7 @@ fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit) {
         val wantsStopwatch = normalized.contains("کرنومتر") || normalized.contains("زمان سنج") || normalized.contains("زمان‌سنج")
         if (wantsStopwatch && startVerb) {
             speak("حتماً، کرنومتر رو باز می‌کنم و شروعش می‌کنم.")
-            onStartStopwatch()
+            handler.postDelayed({ onStartStopwatch() }, 650)
             return
         }
         val response = when {
