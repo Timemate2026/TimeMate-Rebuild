@@ -46,7 +46,7 @@ private val AssistantCream = Color(0xFFFFE6A6)
 private val AssistantBlack = Color(0xFF090A0D)
 
 @Composable
-fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit) {
+fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit, onCreateAlarm: (Int, Int, String) -> Boolean) {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var mode by remember { mutableStateOf("لمسی") }
@@ -87,6 +87,24 @@ fun AssistantScreen(onBack: () -> Unit, onStartStopwatch: () -> Unit) {
             handler.postDelayed({ onStartStopwatch() }, 650)
             return
         }
+
+        val wantsAlarm = normalized.contains("آلارم") || normalized.contains("بیدارباش") || normalized.contains("زنگ بیدارباش")
+        if (wantsAlarm && (startVerb || normalized.contains("بذار") || normalized.contains("تنظیم"))) {
+            val parsed = parseVoiceAlarm(text)
+            if (parsed == null) {
+                speak("حتماً. ساعت آلارم رو واضح‌تر بگو؛ مثلاً ساعت ۱۱ شب.")
+                return
+            }
+            val (hour, minute, label) = parsed
+            if (onCreateAlarm(hour, minute, label)) {
+                val timeText = String.format(Locale.US, "%02d:%02d", hour, minute)
+                speak("آلارم $label برای ساعت $timeText ثبت و فعال شد.")
+            } else {
+                speak("متأسفانه ثبت آلارم انجام نشد. دوباره امتحان کن.")
+            }
+            return
+        }
+
         val response = when {
             normalized.contains("ساعت") || normalized.contains("time") -> {
                 val now = SimpleDateFormat("HH:mm", Locale("fa", "IR")).format(Date())
@@ -352,4 +370,31 @@ private fun configurePersianVoice(engine: TextToSpeech): Boolean {
     if (voice != null) engine.voice = voice
     engine.setSpeechRate(0.94f)
     return true
+}
+
+
+private fun parseVoiceAlarm(raw: String): Triple<Int, Int, String>? {
+    val normalized = raw
+        .replace('۰', '0').replace('۱', '1').replace('۲', '2').replace('۳', '3')
+        .replace('۴', '4').replace('۵', '5').replace('۶', '6').replace('۷', '7')
+        .replace('۸', '8').replace('۹', '9')
+        .replace('٠', '0').replace('١', '1').replace('٢', '2').replace('٣', '3')
+        .replace('٤', '4').replace('٥', '5').replace('٦', '6').replace('٧', '7')
+        .replace('٨', '8').replace('٩', '9')
+        .lowercase(Locale("fa", "IR"))
+    val match = Regex("(?:ساعت\\s*)?(\\d{1,2})(?:[:٫.](\\d{1,2}))?\\s*(شب|صبح|بعد از ظهر|عصر)?")
+        .find(normalized) ?: return null
+    var hour = match.groupValues[1].toIntOrNull() ?: return null
+    val minute = match.groupValues[2].takeIf { it.isNotBlank() }?.toIntOrNull() ?: 0
+    val period = match.groupValues[3]
+    if (hour !in 0..23 || minute !in 0..59) return null
+    if (period == "شب" || period == "عصر" || period == "بعد از ظهر") {
+        if (hour in 1..11) hour += 12
+    } else if (period == "صبح" && hour == 12) {
+        hour = 0
+    }
+    val label = Regex("برای\\s+(.+)$").find(normalized)?.groupValues?.get(1)
+        ?.replace(Regex("[.!؟،]+$"), "")?.trim()
+        ?.takeIf { it.isNotBlank() } ?: "بیدارباش صوتی"
+    return Triple(hour, minute, label)
 }
