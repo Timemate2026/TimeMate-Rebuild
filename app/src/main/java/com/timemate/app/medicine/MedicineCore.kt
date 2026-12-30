@@ -51,9 +51,9 @@ class MedicineReceiver:BroadcastReceiver(){
   if(!locked){scheduleEscalation(c,x);return}
   val audio=c.getSystemService(AudioManager::class.java)
   val inCall=audio.mode==AudioManager.MODE_IN_CALL||audio.mode==AudioManager.MODE_IN_COMMUNICATION
-  if(inCall){runCatching{ToneGenerator(AudioManager.STREAM_NOTIFICATION,65).apply{startTone(ToneGenerator.TONE_PROP_BEEP,180);release()}};scheduleEscalation(c,x);return}
-  val screen=Intent(c,MedicineRingingActivity::class.java).putExtra("id",x.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-  runCatching{c.startActivity(screen)}
+  if(inCall){runCatching{val tone=ToneGenerator(AudioManager.STREAM_NOTIFICATION,65);tone.startTone(ToneGenerator.TONE_PROP_BEEP,180);android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({runCatching{tone.release()}},250)};scheduleEscalation(c,x);return}
+  c.getSystemService(NotificationManager::class.java).cancel(x.id.hashCode())
+  notify(c,x)
  }
  private fun notify(c:Context,x:MedicineItem){
   val ch="timemate_medicine";val nm=c.getSystemService(NotificationManager::class.java)
