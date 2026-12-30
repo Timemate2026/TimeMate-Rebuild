@@ -2,6 +2,9 @@ package com.timemate.app.medicine
 
 import android.app.*
 import android.content.*
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.app.KeyguardManager
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,23 +29,43 @@ object MedicineStore {
  fun advance(c:Context,x:MedicineItem){val n=taken(c,x.id);val at=next(c,x);val keep=when(x.stopMode){1->n<x.doseLimit;2->at<=x.endAt;else->true};if(x.enabled&&keep)schedule(c,x,at)else{update(c,x.copy(enabled=false));cancel(c,x.id)}}
  fun id()=UUID.randomUUID().toString()
 }
+
 class MedicineReceiver:BroadcastReceiver(){
  override fun onReceive(c:Context,i:Intent){
- if(i.action=="android.intent.action.BOOT_COMPLETED"||i.action=="android.intent.action.MY_PACKAGE_REPLACED"){MedicineStore.all(c).filter{it.enabled}.forEach{MedicineStore.schedule(c,it,MedicineStore.next(c,it).coerceAtLeast(System.currentTimeMillis()+5000))};return}
- val action=i.action?:return
- val id=i.getStringExtra("id")?:return;val x=MedicineStore.all(c).firstOrNull{it.id==id}?:return
- when(action){
- "com.timemate.medicine.TAKEN","com.timemate.medicine.SKIPPED"->{val taken=action.endsWith("TAKEN");MedicineStore.record(c,x,if(taken)"taken" else "skipped");c.getSystemService(NotificationManager::class.java).cancel(id.hashCode());if(taken)MedicineStore.advance(c,x)else MedicineStore.schedule(c,x,System.currentTimeMillis()+x.intervalMinutes*60000L)}
- "com.timemate.medicine.SNOOZE"->{MedicineStore.schedule(c,x,System.currentTimeMillis()+x.snoozeMinutes*60000L);c.getSystemService(NotificationManager::class.java).cancel(id.hashCode())}
- "android.intent.action.BOOT_COMPLETED","android.intent.action.MY_PACKAGE_REPLACED"->MedicineStore.all(c).filter{it.enabled}.forEach{MedicineStore.schedule(c,it,MedicineStore.next(c,it))}
- else->notify(c,x)
- }}
- private fun notify(c:Context,x:MedicineItem){val ch="timemate_medicine";val nm=c.getSystemService(NotificationManager::class.java);if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(NotificationChannel(ch,"یادآور دارو",NotificationManager.IMPORTANCE_HIGH).apply{lockscreenVisibility=Notification.VISIBILITY_PUBLIC})
- fun pi(action:String,k:Int)=PendingIntent.getBroadcast(c,x.id.hashCode() xor k,Intent(c,MedicineReceiver::class.java).setAction(action).putExtra("id",x.id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
- val open=PendingIntent.getActivity(c,x.id.hashCode(),Intent(c,MedicineRingingActivity::class.java).putExtra("id",x.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
- val n=Notification.Builder(c,ch).setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("زمان مصرف دارو • "+x.name).setContentText(x.dose).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true).setContentIntent(open).setFullScreenIntent(open,true).addAction(0,"مصرف شد",pi("com.timemate.medicine.TAKEN",11)).addAction(0,"تعویق",pi("com.timemate.medicine.SNOOZE",22)).addAction(0,"رد کردن",pi("com.timemate.medicine.SKIPPED",33)).build();nm.notify(x.id.hashCode(),n)
- val nextAt=System.currentTimeMillis()+x.intervalMinutes*60000L
- val shouldContinue=when(x.stopMode){1->MedicineStore.taken(c,x.id)<x.doseLimit;2->nextAt<=x.endAt;else->true}
- if(shouldContinue)MedicineStore.schedule(c,x,nextAt)else MedicineStore.update(c,x.copy(enabled=false))
+  if(i.action=="android.intent.action.BOOT_COMPLETED"||i.action=="android.intent.action.MY_PACKAGE_REPLACED"){MedicineStore.all(c).filter{it.enabled}.forEach{MedicineStore.schedule(c,it,MedicineStore.next(c,it).coerceAtLeast(System.currentTimeMillis()+5000))};return}
+  val action=i.action?:return
+  val id=i.getStringExtra("id")?:return
+  val x=MedicineStore.all(c).firstOrNull{it.id==id}?:return
+  when(action){
+   "com.timemate.medicine.ESCALATE"->escalate(c,x)
+   "com.timemate.medicine.TAKEN","com.timemate.medicine.SKIPPED"->{cancelEscalation(c,id);val taken=action.endsWith("TAKEN");MedicineStore.record(c,x,if(taken)"taken" else "skipped");c.getSystemService(NotificationManager::class.java).cancel(id.hashCode());if(taken)MedicineStore.advance(c,x)else MedicineStore.schedule(c,x,System.currentTimeMillis()+x.intervalMinutes*60000L)}
+   "com.timemate.medicine.SNOOZE"->{cancelEscalation(c,id);MedicineStore.schedule(c,x,System.currentTimeMillis()+x.snoozeMinutes*60000L);c.getSystemService(NotificationManager::class.java).cancel(id.hashCode())}
+   "com.timemate.medicine.ALARM"->notify(c,x)
+  }
+ }
+ private fun escalationPending(c:Context,x:MedicineItem):PendingIntent = PendingIntent.getBroadcast(c,x.id.hashCode() xor 0x4D31,Intent(c,MedicineReceiver::class.java).setAction("com.timemate.medicine.ESCALATE").putExtra("id",x.id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+ private fun scheduleEscalation(c:Context,x:MedicineItem){val at=System.currentTimeMillis()+15000L;val am=c.getSystemService(AlarmManager::class.java);val pi=escalationPending(c,x);if(Build.VERSION.SDK_INT>=23)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)else am.set(AlarmManager.RTC_WAKEUP,at,pi)}
+ private fun cancelEscalation(c:Context,id:String){val pi=PendingIntent.getBroadcast(c,id.hashCode() xor 0x4D31,Intent(c,MedicineReceiver::class.java).setAction("com.timemate.medicine.ESCALATE"),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE);c.getSystemService(AlarmManager::class.java).cancel(pi)}
+ private fun escalate(c:Context,x:MedicineItem){
+  val locked=runCatching{c.getSystemService(KeyguardManager::class.java).isKeyguardLocked}.getOrDefault(false)
+  if(!locked){scheduleEscalation(c,x);return}
+  val audio=c.getSystemService(AudioManager::class.java)
+  val inCall=audio.mode==AudioManager.MODE_IN_CALL||audio.mode==AudioManager.MODE_IN_COMMUNICATION
+  if(inCall){runCatching{ToneGenerator(AudioManager.STREAM_NOTIFICATION,65).apply{startTone(ToneGenerator.TONE_PROP_BEEP,180);release()}};scheduleEscalation(c,x);return}
+  val screen=Intent(c,MedicineRingingActivity::class.java).putExtra("id",x.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+  runCatching{c.startActivity(screen)}
+ }
+ private fun notify(c:Context,x:MedicineItem){
+  val ch="timemate_medicine";val nm=c.getSystemService(NotificationManager::class.java)
+  if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(NotificationChannel(ch,"یادآور دارو",NotificationManager.IMPORTANCE_HIGH).apply{description="هشدار مصرف دارو";lockscreenVisibility=Notification.VISIBILITY_PUBLIC})
+  fun pi(action:String,k:Int)=PendingIntent.getBroadcast(c,x.id.hashCode() xor k,Intent(c,MedicineReceiver::class.java).setAction(action).putExtra("id",x.id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val open=PendingIntent.getActivity(c,x.id.hashCode(),Intent(c,MedicineRingingActivity::class.java).putExtra("id",x.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val locked=runCatching{c.getSystemService(KeyguardManager::class.java).isKeyguardLocked}.getOrDefault(false)
+  val n=Notification.Builder(c,ch).setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("زمان مصرف دارو • "+x.name).setContentText(x.dose).setStyle(Notification.BigTextStyle().bigText("دارو: "+x.name+"\nنحوه مصرف: "+x.dose)).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true).setContentIntent(open).apply{if(locked)setFullScreenIntent(open,true)}.addAction(0,"مصرف شد",pi("com.timemate.medicine.TAKEN",11)).addAction(0,"تعویق",pi("com.timemate.medicine.SNOOZE",22)).addAction(0,"رد کردن",pi("com.timemate.medicine.SKIPPED",33)).build()
+  nm.notify(x.id.hashCode(),n)
+  scheduleEscalation(c,x)
+  val nextAt=System.currentTimeMillis()+x.intervalMinutes*60000L
+  val shouldContinue=when(x.stopMode){1->MedicineStore.taken(c,x.id)<x.doseLimit;2->nextAt<=x.endAt;else->true}
+  if(shouldContinue)MedicineStore.schedule(c,x,nextAt)else MedicineStore.update(c,x.copy(enabled=false))
  }
 }
