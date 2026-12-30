@@ -133,11 +133,11 @@ private fun WatchCalendarDialog(today:WatchJDate,onDismiss:()->Unit){
                 Text("تقویم شمسی",color=WatchGold,fontSize=13.sp,fontWeight=FontWeight.Bold)
                 Row(Modifier.fillMaxWidth().padding(top=7.dp,bottom=15.dp),
                     horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-                    Text("‹",modifier=Modifier.clickable{moveMonth(1)}.padding(horizontal=14.dp,vertical=4.dp),
+                    Text("›",modifier=Modifier.clickable{moveMonth(-1)}.padding(horizontal=14.dp,vertical=4.dp),
                         color=WatchGold,fontSize=30.sp,fontWeight=FontWeight.Bold)
                     Text(WatchMonths[shownMonth-1]+" "+watchAscii(shownYear.toString()),
                         color=Color(0xFF171717),fontSize=21.sp,fontWeight=FontWeight.Bold)
-                    Text("›",modifier=Modifier.clickable{moveMonth(-1)}.padding(horizontal=14.dp,vertical=4.dp),
+                    Text("‹",modifier=Modifier.clickable{moveMonth(1)}.padding(horizontal=14.dp,vertical=4.dp),
                         color=WatchGold,fontSize=30.sp,fontWeight=FontWeight.Bold)
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)){
