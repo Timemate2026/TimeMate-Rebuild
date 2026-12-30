@@ -86,6 +86,14 @@ fun DigitalClock(modifier:Modifier=Modifier) {
                     Offset(c.x+kotlin.math.cos(a).toFloat()*outer,c.y+kotlin.math.sin(a).toFloat()*outer),
                     if(major)2.4.dp.toPx() else 1.dp.toPx(),StrokeCap.Round)
             }
+            // Paint the aperture before the hands, like a real wristwatch date window.
+            val aperture = androidx.compose.ui.geometry.Size(36.dp.toPx(), 25.dp.toPx())
+            val apertureTop = Offset(c.x - aperture.width / 2f, c.y + 19.dp.toPx() - aperture.height / 2f)
+            drawRoundRect(Color(0xFFFDFDFB), topLeft = apertureTop, size = aperture,
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+            drawRoundRect(WatchGold, topLeft = apertureTop, size = aperture,
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
             val ha=Math.toRadians(((now.hour%12)*30.0+now.minute*.5)-90.0)
             val ma=Math.toRadians((now.minute*6.0+now.second*.1)-90.0)
             val sa=Math.toRadians(now.second*6.0-90.0)
@@ -96,9 +104,6 @@ fun DigitalClock(modifier:Modifier=Modifier) {
             drawCircle(WatchBrightGold,5.dp.toPx(),c);drawCircle(WatchBlack,2.dp.toPx(),c)
         }
         Box(Modifier.align(Alignment.Center).padding(top=19.dp).size(width=36.dp,height=25.dp)
-            .shadow(2.dp,RoundedCornerShape(5.dp)).clip(RoundedCornerShape(5.dp))
-            .background(Color(0xFFFDFDFB)).border(1.dp,WatchGold,RoundedCornerShape(5.dp))
-            .padding(2.dp).border(1.dp,Color(0xFFB8B8B8),RoundedCornerShape(3.dp))
             .clickable{calendarOpen=true},contentAlignment=Alignment.Center){
             Text(watchAscii(today.day.toString()),color=Color(0xFF111111),fontSize=13.sp,fontWeight=FontWeight.Bold)
         }
