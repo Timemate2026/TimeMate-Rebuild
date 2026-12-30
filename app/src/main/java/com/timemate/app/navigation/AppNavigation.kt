@@ -1,6 +1,8 @@
 package com.timemate.app.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import com.timemate.app.alarm.AlarmVoiceController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -15,6 +17,7 @@ import com.timemate.app.ui.screens.MedicineScreen
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val context = LocalContext.current
     NavHost(navController = navController, startDestination = "home") {
         composable("home") {
             HomeScreen(onNavigate = { route ->
@@ -32,6 +35,11 @@ fun AppNavigation() {
                 onBack = { navController.popBackStack() },
                 onStartStopwatch = {
                     navController.navigate("stopwatch/start") { launchSingleTop = true }
+                },
+                onCreateAlarm = { hour, minute, label ->
+                    val saved = AlarmVoiceController.create(context, hour, minute, label)
+                    if (saved) navController.navigate("alarm") { launchSingleTop = true }
+                    saved
                 }
             )
         }
