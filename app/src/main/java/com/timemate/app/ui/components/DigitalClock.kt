@@ -87,8 +87,8 @@ fun DigitalClock(modifier:Modifier=Modifier) {
                     if(major)2.4.dp.toPx() else 1.dp.toPx(),StrokeCap.Round)
             }
             // Paint the aperture before the hands, like a real wristwatch date window.
-            val aperture = androidx.compose.ui.geometry.Size(36.dp.toPx(), 25.dp.toPx())
-            val apertureTop = Offset(c.x - aperture.width / 2f, c.y + 19.dp.toPx() - aperture.height / 2f)
+            val aperture = androidx.compose.ui.geometry.Size(32.dp.toPx(), 21.dp.toPx())
+            val apertureTop = Offset(c.x - aperture.width / 2f, c.y + 27.dp.toPx() - aperture.height / 2f)
             drawRoundRect(Color(0xFFFDFDFB), topLeft = apertureTop, size = aperture,
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
             drawRoundRect(WatchGold, topLeft = apertureTop, size = aperture,
@@ -103,7 +103,7 @@ fun DigitalClock(modifier:Modifier=Modifier) {
             drawLine(Color(0xFFB63D36),c,tip(sa,.77f),1.25.dp.toPx(),StrokeCap.Round)
             drawCircle(WatchBrightGold,5.dp.toPx(),c);drawCircle(WatchBlack,2.dp.toPx(),c)
         }
-        Box(Modifier.align(Alignment.Center).padding(top=19.dp).size(width=36.dp,height=25.dp)
+        Box(Modifier.align(Alignment.Center).offset(y=27.dp).size(width=32.dp,height=21.dp)
             .clickable{calendarOpen=true},contentAlignment=Alignment.Center){
             Text(watchAscii(today.day.toString()),color=Color(0xFF111111),fontSize=13.sp,fontWeight=FontWeight.Bold)
         }
@@ -113,16 +113,33 @@ fun DigitalClock(modifier:Modifier=Modifier) {
 
 @Composable
 private fun WatchCalendarDialog(today:WatchJDate,onDismiss:()->Unit){
-    val first=watchToGregorian(today.year,today.month,1)
-    val offset=first.dayOfWeek.value%7
-    val count=watchMonthLength(today.year,today.month)
+    var shownYear by remember(today.year,today.month) { mutableIntStateOf(today.year) }
+    var shownMonth by remember(today.year,today.month) { mutableIntStateOf(today.month) }
+    val first=watchToGregorian(shownYear,shownMonth,1)
+    // java.time uses Monday=1 ... Sunday=7; Persian calendar starts on Saturday.
+    val offset=(first.dayOfWeek.value+1)%7
+    val count=watchMonthLength(shownYear,shownMonth)
+
+    fun moveMonth(delta:Int) {
+        val absolute=shownYear*12+(shownMonth-1)+delta
+        shownYear=Math.floorDiv(absolute,12)
+        shownMonth=Math.floorMod(absolute,12)+1
+    }
+
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(Modifier.fillMaxWidth(.88f),shape=RoundedCornerShape(22.dp),color=Color(0xFFFCFBF7),
             shadowElevation=18.dp,border=androidx.compose.foundation.BorderStroke(1.dp,WatchGold)){
             Column(Modifier.padding(horizontal=16.dp,vertical=18.dp),horizontalAlignment=Alignment.CenterHorizontally){
                 Text("تقویم شمسی",color=WatchGold,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                Text(WatchMonths[today.month-1]+" "+watchAscii(today.year.toString()),color=Color(0xFF171717),
-                    fontSize=21.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=4.dp,bottom=16.dp))
+                Row(Modifier.fillMaxWidth().padding(top=7.dp,bottom=15.dp),
+                    horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                    Text("‹",modifier=Modifier.clickable{moveMonth(1)}.padding(horizontal=14.dp,vertical=4.dp),
+                        color=WatchGold,fontSize=30.sp,fontWeight=FontWeight.Bold)
+                    Text(WatchMonths[shownMonth-1]+" "+watchAscii(shownYear.toString()),
+                        color=Color(0xFF171717),fontSize=21.sp,fontWeight=FontWeight.Bold)
+                    Text("›",modifier=Modifier.clickable{moveMonth(-1)}.padding(horizontal=14.dp,vertical=4.dp),
+                        color=WatchGold,fontSize=30.sp,fontWeight=FontWeight.Bold)
+                }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)){
                     WatchWeekdays.forEach{d->Box(Modifier.weight(1f).padding(bottom=7.dp),contentAlignment=Alignment.Center){
                         Text(d,color=WatchGold,fontSize=13.sp,fontWeight=FontWeight.Bold)
@@ -133,17 +150,21 @@ private fun WatchCalendarDialog(today:WatchJDate,onDismiss:()->Unit){
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)){
                         repeat(7){col->
                             val day=week*7+col-offset+1
+                            val isToday=shownYear==today.year&&shownMonth==today.month&&day==today.day
                             Box(Modifier.weight(1f).padding(vertical=3.dp).aspectRatio(1f)
-                                .then(if(day==today.day)Modifier.background(WatchGold,CircleShape) else Modifier),
+                                .then(if(isToday)Modifier.background(WatchGold,CircleShape) else Modifier),
                                 contentAlignment=Alignment.Center){
                                 if(day in 1..count) Text(watchAscii(day.toString()),
-                                    color=if(day==today.day)Color.White else Color(0xFF292929),
-                                    fontSize=14.sp,fontWeight=if(day==today.day)FontWeight.Bold else FontWeight.Medium)
+                                    color=if(isToday)Color.White else Color(0xFF292929),
+                                    fontSize=14.sp,fontWeight=if(isToday)FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
                 }
-                Text("امروز",color=WatchGold,fontSize=12.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp))
+                if(shownYear==today.year&&shownMonth==today.month){
+                    Text("امروز",color=WatchGold,fontSize=12.sp,fontWeight=FontWeight.Bold,
+                        modifier=Modifier.padding(top=10.dp))
+                }
             }
         }
     }
