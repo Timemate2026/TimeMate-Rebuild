@@ -53,6 +53,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     val alarmPrefs = remember(context) { context.getSharedPreferences("timemate_alarms", 0) }
     var activeAlarmCount by remember { mutableIntStateOf(0) }
     var activeReminderCount by remember { mutableIntStateOf(0) }
+    var activeMedicineCount by remember { mutableIntStateOf(0) }
+    val medicinePrefs = remember(context) { context.getSharedPreferences("timemate_medicine_v1", 0) }
     val reminderPrefs = remember(context) { context.getSharedPreferences("timemate_reminders", 0) }
     fun refreshActiveAlarms() {
         val raw = alarmPrefs.getString("items", "[]") ?: "[]"
@@ -68,9 +70,17 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
         }.getOrDefault(0)
     }
-    DisposableEffect(lifecycleOwner, alarmPrefs, reminderPrefs) {
+    fun refreshActiveMedicines() {
+        val raw = medicinePrefs.getString("items", "[]") ?: "[]"
+        activeMedicineCount = runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
+        }.getOrDefault(0)
+    }
+    DisposableEffect(lifecycleOwner, alarmPrefs, reminderPrefs, medicinePrefs) {
         refreshActiveAlarms()
         refreshActiveReminders()
+        refreshActiveMedicines()
         val alarmListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "items") refreshActiveAlarms()
         }
@@ -79,16 +89,22 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }
         alarmPrefs.registerOnSharedPreferenceChangeListener(alarmListener)
         reminderPrefs.registerOnSharedPreferenceChangeListener(reminderListener)
+        val medicineListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "items") refreshActiveMedicines()
+        }
+        medicinePrefs.registerOnSharedPreferenceChangeListener(medicineListener)
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshActiveAlarms()
                 refreshActiveReminders()
+                refreshActiveMedicines()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             alarmPrefs.unregisterOnSharedPreferenceChangeListener(alarmListener)
             reminderPrefs.unregisterOnSharedPreferenceChangeListener(reminderListener)
+            medicinePrefs.unregisterOnSharedPreferenceChangeListener(medicineListener)
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
@@ -174,12 +190,25 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     val badgeCount = when (item.route) {
                         "alarm" -> activeAlarmCount
                         "reminder" -> activeReminderCount
+                        "medicine" -> activeMedicineCount
                         else -> 0
                     }
                     if (badgeCount > 0) {
-                        val badgeBackground = if (item.route == "reminder") Color(0xFFEDE7FA) else Color(0xFFF7F0E2)
-                        val badgeBorder = if (item.route == "reminder") Color(0xFF9A87D1) else Color(0xFFB89453)
-                        val badgeText = if (item.route == "reminder") Color(0xFF59468F) else Color(0xFF765A2D)
+                        val badgeBackground = when (item.route) {
+                            "reminder" -> Color(0xFFEDE7FA)
+                            "medicine" -> Color(0xFFE2F0EA)
+                            else -> Color(0xFFF7F0E2)
+                        }
+                        val badgeBorder = when (item.route) {
+                            "reminder" -> Color(0xFF9A87D1)
+                            "medicine" -> Color(0xFF5C9B83)
+                            else -> Color(0xFFB89453)
+                        }
+                        val badgeText = when (item.route) {
+                            "reminder" -> Color(0xFF59468F)
+                            "medicine" -> Color(0xFF236B55)
+                            else -> Color(0xFF765A2D)
+                        }
                         Box(
                             modifier = Modifier.align(Alignment.TopEnd)
                                 .sizeIn(minWidth = 27.dp, minHeight = 27.dp)
