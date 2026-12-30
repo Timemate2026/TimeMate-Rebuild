@@ -1,6 +1,8 @@
 package com.timemate.app.reminder
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -34,6 +36,12 @@ class ReminderRingingActivity:Activity() {
     private var tone:ToneGenerator?=null
     private var beep:Runnable?=null
     private var item:ReminderItem?=null
+    private val dismissReceiver=object:BroadcastReceiver(){
+        override fun onReceive(context:Context,intent:android.content.Intent){
+            if(intent.action=="com.timemate.reminder.DISMISS_ACTIVE_ALERT") finishAlert()
+        }
+    }
+    private var dismissReceiverRegistered=false
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         if(intent.action=="com.timemate.reminder.DISMISS_FROM_NOTIFICATION"){finish();return}
@@ -65,6 +73,25 @@ class ReminderRingingActivity:Activity() {
         root.addView(TextView(this).apply{text="برای خاموش‌کردن یادآور، دستگیره را از چپ به راست بکشید";textSize=11f;setTextColor(Color.LTGRAY);gravity=Gravity.CENTER;setPadding(0,dp(10),0,0)})
         setContentView(root)
         startBeeps(r.volume)
+    }
+    override fun onStart(){
+        super.onStart()
+        if(!dismissReceiverRegistered){
+            val filter=IntentFilter("com.timemate.reminder.DISMISS_ACTIVE_ALERT")
+            if(Build.VERSION.SDK_INT>=33) registerReceiver(dismissReceiver,filter,Context.RECEIVER_NOT_EXPORTED)
+            else {
+                @Suppress("DEPRECATION")
+                registerReceiver(dismissReceiver,filter)
+            }
+            dismissReceiverRegistered=true
+        }
+    }
+    override fun onStop(){
+        if(dismissReceiverRegistered){
+            runCatching { unregisterReceiver(dismissReceiver) }
+            dismissReceiverRegistered=false
+        }
+        super.onStop()
     }
     override fun onNewIntent(intent:android.content.Intent){
         super.onNewIntent(intent)
