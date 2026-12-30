@@ -167,9 +167,12 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             )
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .align(Alignment.CenterHorizontally)
+                .wrapContentWidth()
                 .border(1.dp, Color(0xFFD8C8A6), RoundedCornerShape(22.dp))
                 .background(Color(0xFFFFFEFB), RoundedCornerShape(22.dp))
         ) {
