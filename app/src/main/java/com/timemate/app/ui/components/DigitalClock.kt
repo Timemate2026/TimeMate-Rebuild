@@ -45,8 +45,12 @@ fun DigitalClock(modifier: Modifier = Modifier) {
     val jalaliMonth = jalaliMonthNumber?.let { jalaliMonthNames.getOrNull(it - 1) }.orEmpty()
     val jalaliDay = jalaliParts.getOrNull(2).orEmpty()
     val jalaliYear = jalaliParts.getOrNull(0).orEmpty()
-    val gregorianDate = java.text.SimpleDateFormat("yyyy/MM/dd", Locale.ENGLISH)
+    val gregorianDayMonth = java.text.SimpleDateFormat("d MMMM", Locale("fa"))
         .format(java.util.Date(currentDateMillis))
+    val gregorianNumericDate = java.text.SimpleDateFormat("yyyy/MM/dd", Locale.ENGLISH)
+        .format(java.util.Date(currentDateMillis))
+        .map { ch -> if (ch in '0'..'9') ('۰'.code + ch.code - '0'.code).toChar() else ch }
+        .joinToString("")
 
     Column(
         modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp).clickable { showJalali = !showJalali },
@@ -73,11 +77,16 @@ fun DigitalClock(modifier: Modifier = Modifier) {
             )
         } else {
             Text(
-                text = gregorianDate,
+                text = gregorianDayMonth,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TextSecondary,
                 modifier = Modifier.padding(top = 5.dp)
+            )
+            Text(
+                text = gregorianNumericDate,
+                fontSize = 14.sp,
+                color = TextSecondary
             )
         }
     }
