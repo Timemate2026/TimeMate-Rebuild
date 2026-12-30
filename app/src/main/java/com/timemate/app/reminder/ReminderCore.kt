@@ -71,7 +71,7 @@ class ReminderReceiver:BroadcastReceiver() {
             ReminderStore.all(context).filter{it.enabled}.forEach{ReminderStore.schedule(context,it)}; return
         }
         val id=intent.getStringExtra("reminder_id") ?: return
-        val item=ReminderStore.all(context).firstOrNull{it.id==id && it.enabled} ?: return
+        val isSnooze=intent.getBooleanExtra("snooze",false)\n        val item=ReminderStore.all(context).firstOrNull{it.id==id && (it.enabled || isSnooze)} ?: return
         val open=Intent(context,ReminderRingingActivity::class.java).putExtra("reminder_id",id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val channel="timemate_reminder_alerts"
@@ -85,7 +85,7 @@ class ReminderReceiver:BroadcastReceiver() {
             .setContentText(item.note.ifBlank{"زمان یادآوری فرا رسیده است"}).setCategory(android.app.Notification.CATEGORY_ALARM)
             .setVisibility(android.app.Notification.VISIBILITY_PUBLIC).setOngoing(true).setAutoCancel(false)
             .setContentIntent(pi).setFullScreenIntent(pi,true).build())
-        if(!intent.getBooleanExtra("snooze",false)) {
+        if(!isSnooze) {
             if(item.repeat==0) ReminderStore.save(context,ReminderStore.all(context).map{if(it.id==id) it.copy(enabled=false) else it})
             else ReminderStore.schedule(context,item)
         }
