@@ -56,7 +56,7 @@ private val LuxeMuted = Color(0xFF8994B1)
 private val LuxeWhite = Color(0xFFFFFFFF)
 
 @Composable
-fun StopwatchScreen(onBack: () -> Unit) {
+fun StopwatchScreen(onBack: () -> Unit, autoStart: Boolean = false) {
     var countdownMode by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf(false) }
     var countdownStarted by remember { mutableStateOf(false) }
@@ -67,6 +67,14 @@ fun StopwatchScreen(onBack: () -> Unit) {
     val tone = remember { ToneGenerator(AudioManager.STREAM_ALARM, 85) }
 
     DisposableEffect(tone) { onDispose { tone.release() } }
+    LaunchedEffect(autoStart) {
+        if (autoStart) {
+            countdownMode = false
+            countdownStarted = false
+            elapsedMs = 0L
+            running = true
+        }
+    }
     BackHandler { if (running) running = false else onBack() }
 
     LaunchedEffect(running, countdownMode, endAt) {
