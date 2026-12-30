@@ -336,6 +336,18 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }
     }
 
+        Box(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)
+        ) {
+            Text(
+                text = "𝑝ɐvɐſ",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+                textAlign = TextAlign.Center
+            )
+        }
+
     if (showThemeChoices) {
         AlertDialog(
             onDismissRequest = { showThemeChoices = false },
