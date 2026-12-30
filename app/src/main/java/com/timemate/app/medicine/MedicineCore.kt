@@ -40,6 +40,8 @@ class MedicineReceiver:BroadcastReceiver(){
  fun pi(action:String,k:Int)=PendingIntent.getBroadcast(c,x.id.hashCode() xor k,Intent(c,MedicineReceiver::class.java).setAction(action).putExtra("id",x.id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
  val open=PendingIntent.getActivity(c,x.id.hashCode(),Intent(c,MedicineRingingActivity::class.java).putExtra("id",x.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
  val n=Notification.Builder(c,ch).setSmallIcon(android.R.drawable.ic_menu_info_details).setContentTitle("زمان مصرف دارو • "+x.name).setContentText(x.dose).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true).setContentIntent(open).setFullScreenIntent(open,true).addAction(0,"مصرف شد",pi("com.timemate.medicine.TAKEN",11)).addAction(0,"تعویق",pi("com.timemate.medicine.SNOOZE",22)).addAction(0,"رد کردن",pi("com.timemate.medicine.SKIPPED",33)).build();nm.notify(x.id.hashCode(),n)
- if(x.stopMode!=1||MedicineStore.taken(c,x.id)<x.doseLimit)MedicineStore.schedule(c,x,System.currentTimeMillis()+x.intervalMinutes*60000L)
+ val nextAt=System.currentTimeMillis()+x.intervalMinutes*60000L
+ val shouldContinue=when(x.stopMode){1->MedicineStore.taken(c,x.id)<x.doseLimit;2->nextAt<=x.endAt;else->true}
+ if(shouldContinue)MedicineStore.schedule(c,x,nextAt)else MedicineStore.update(c,x.copy(enabled=false))
  }
 }
