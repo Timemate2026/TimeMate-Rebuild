@@ -124,8 +124,6 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             .padding(horizontal = 20.dp)
     ) {
         Spacer(modifier = Modifier.height(24.dp))
-        DigitalClock()
-        Spacer(modifier = Modifier.height(24.dp))
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -168,6 +166,16 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 color = TextPrimary
             )
         }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Color(0xFFD8C8A6), RoundedCornerShape(22.dp))
+                .background(Color(0xFFFFFEFB), RoundedCornerShape(22.dp))
+        ) {
+            DigitalClock()
+        }
+        Spacer(modifier = Modifier.height(24.dp))
 
         // Anchor all six cards near the bottom edge of the screen.
         Spacer(modifier = Modifier.weight(1f))
