@@ -52,6 +52,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val alarmPrefs = remember(context) { context.getSharedPreferences("timemate_alarms", 0) }
     var activeAlarmCount by remember { mutableIntStateOf(0) }
+    var activeReminderCount by remember { mutableIntStateOf(0) }
+    val reminderPrefs = remember(context) { context.getSharedPreferences("timemate_reminders", 0) }
     fun refreshActiveAlarms() {
         val raw = alarmPrefs.getString("items", "[]") ?: "[]"
         activeAlarmCount = runCatching {
@@ -59,18 +61,34 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
         }.getOrDefault(0)
     }
-    DisposableEffect(lifecycleOwner, alarmPrefs) {
+    fun refreshActiveReminders() {
+        val raw = reminderPrefs.getString("items", "[]") ?: "[]"
+        activeReminderCount = runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
+        }.getOrDefault(0)
+    }
+    DisposableEffect(lifecycleOwner, alarmPrefs, reminderPrefs) {
         refreshActiveAlarms()
-        val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        refreshActiveReminders()
+        val alarmListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "items") refreshActiveAlarms()
         }
-        alarmPrefs.registerOnSharedPreferenceChangeListener(preferenceListener)
+        val reminderListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "items") refreshActiveReminders()
+        }
+        alarmPrefs.registerOnSharedPreferenceChangeListener(alarmListener)
+        reminderPrefs.registerOnSharedPreferenceChangeListener(reminderListener)
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshActiveAlarms()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshActiveAlarms()
+                refreshActiveReminders()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
-            alarmPrefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+            alarmPrefs.unregisterOnSharedPreferenceChangeListener(alarmListener)
+            reminderPrefs.unregisterOnSharedPreferenceChangeListener(reminderListener)
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
@@ -153,16 +171,24 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     onClick = { onNavigate(item.route) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                    if (item.route == "alarm" && activeAlarmCount > 0) {
+                    val badgeCount = when (item.route) {
+                        "alarm" -> activeAlarmCount
+                        "reminder" -> activeReminderCount
+                        else -> 0
+                    }
+                    if (badgeCount > 0) {
+                        val badgeBackground = if (item.route == "reminder") Color(0xFFEDE7FA) else Color(0xFFF7F0E2)
+                        val badgeBorder = if (item.route == "reminder") Color(0xFF9A87D1) else Color(0xFFB89453)
+                        val badgeText = if (item.route == "reminder") Color(0xFF59468F) else Color(0xFF765A2D)
                         Box(
                             modifier = Modifier.align(Alignment.TopEnd)
                                 .sizeIn(minWidth = 27.dp, minHeight = 27.dp)
-                                .background(Color(0xFFF7F0E2), RoundedCornerShape(50))
-                                .border(1.dp, Color(0xFFB89453), RoundedCornerShape(50))
+                                .background(badgeBackground, RoundedCornerShape(50))
+                                .border(1.dp, badgeBorder, RoundedCornerShape(50))
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("$activeAlarmCount", color = Color(0xFF765A2D), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("$badgeCount", color = badgeText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                     Column(
