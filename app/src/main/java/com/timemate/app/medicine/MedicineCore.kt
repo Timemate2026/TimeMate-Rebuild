@@ -27,7 +27,9 @@ object MedicineStore {
  fun id()=UUID.randomUUID().toString()
 }
 class MedicineReceiver:BroadcastReceiver(){
- override fun onReceive(c:Context,i:Intent){val id=i.getStringExtra("id")?:return;val x=MedicineStore.all(c).firstOrNull{it.id==id}?:return
+ override fun onReceive(c:Context,i:Intent){
+ if(i.action=="android.intent.action.BOOT_COMPLETED"||i.action=="android.intent.action.MY_PACKAGE_REPLACED"){MedicineStore.all(c).filter{it.enabled}.forEach{MedicineStore.schedule(c,it,MedicineStore.next(c,it).coerceAtLeast(System.currentTimeMillis()+5000))};return}
+ val id=i.getStringExtra("id")?:return;val x=MedicineStore.all(c).firstOrNull{it.id==id}?:return
  when(i.action){
  "com.timemate.medicine.TAKEN","com.timemate.medicine.SKIPPED"->{val taken=i.action.endsWith("TAKEN");MedicineStore.record(c,x,if(taken)"taken" else "skipped");c.getSystemService(NotificationManager::class.java).cancel(id.hashCode());if(taken)MedicineStore.advance(c,x)else MedicineStore.schedule(c,x,System.currentTimeMillis()+x.intervalMinutes*60000L)}
  "com.timemate.medicine.SNOOZE"->{MedicineStore.schedule(c,x,System.currentTimeMillis()+x.snoozeMinutes*60000L);c.getSystemService(NotificationManager::class.java).cancel(id.hashCode())}
