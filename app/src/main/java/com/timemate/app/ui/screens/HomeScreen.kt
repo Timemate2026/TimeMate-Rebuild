@@ -128,7 +128,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(top = 20.dp, bottom = 16.dp)
         ) {
             Box(
                 modifier = Modifier
