@@ -96,7 +96,13 @@ fun AssistantScreen(
 
         // Conversation controls are handled before app-feature command parsing.
         if (listOf("توقف", "مکث", "فعلا گوش نده", "گوش دادن رو متوقف کن").any { normalized == it || normalized.startsWith(it + " ") }) {
-            stopSession()
+            continuous = false
+            wakeCommandPending = false
+            listening = false
+            handler.removeCallbacksAndMessages(null)
+            pendingCommandPrefix = null
+            runCatching { recognizer?.cancel() }
+            status = "گوش‌دادن متوقف شد."
             speak("باشه، فعلاً گوش‌دادن رو متوقف کردم. هر وقت گفتی ادامه، دوباره آماده می‌شم.")
             return
         }
@@ -105,7 +111,22 @@ fun AssistantScreen(
             continuous = true
             wakeCommandPending = false
             speak("حتماً، ادامه می‌دم. گوشم با توئه.")
-            handler.postDelayed({ startRecognition() }, 500)
+            handler.postDelayed({
+                val active = recognizer
+                if (active != null) {
+                    listening = true
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
+                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                    }
+                    runCatching { active.startListening(intent) }.onFailure {
+                        listening = false
+                        status = "شروع دوبارهٔ تشخیص گفتار ممکن نشد."
+                    }
+                } else status = "سرویس تشخیص گفتار در دسترس نیست."
+            }, 500)
             return
         }
         if (listOf("لغو", "بیخیال", "بی خیال", "منصرف شدم", "لغوش کن").any { normalized == it || normalized.startsWith(it + " ") }) {
