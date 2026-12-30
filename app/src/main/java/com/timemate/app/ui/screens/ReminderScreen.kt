@@ -90,24 +90,35 @@ fun ReminderScreen(onBack:()->Unit) {
                 Spacer(Modifier.height(12.dp))
                 LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=100.dp)) {
                     items(reminders.sortedBy{if(it.enabled) ReminderStore.next(it) else Long.MAX_VALUE},key={it.id}) { item ->
-                        Row(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(20.dp))
-                            .border(1.dp,RLilac,RoundedCornerShape(20.dp)).padding(14.dp),
-                            verticalAlignment=Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.title,fontSize=16.sp,fontWeight=FontWeight.Bold,color=RInk)
-                                if(item.note.isNotBlank()) Text(item.note,fontSize=12.sp,color=RMuted,maxLines=2)
-                                Spacer(Modifier.height(5.dp))
-                                Text(formatJalaliDate(if(item.enabled) ReminderStore.next(item) else item.at)+"  •  "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(if(item.enabled) ReminderStore.next(item) else item.at)),
-                                    fontSize=12.sp,color=RPurple,fontWeight=FontWeight.SemiBold)
-                                Text(when(item.repeat){1->"تکرار روزانه";2->"تکرار هفتگی";else->"فقط یک‌بار"} ,
-                                    fontSize=11.sp,color=RMuted)
-                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    Text("ویرایش",fontSize=12.sp,color=RPurple,fontWeight=FontWeight.Bold,modifier=Modifier.clickable{editing=item;editor=true}.padding(vertical=7.dp))
-                                    Text("حذف",fontSize=12.sp,color=Color(0xFFCE666B),fontWeight=FontWeight.Bold,modifier=Modifier.clickable{ReminderStore.delete(context,item.id);reload()}.padding(7.dp))
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().background(Color.White,RoundedCornerShape(20.dp))
+                                .border(1.dp,RLilac,RoundedCornerShape(20.dp)).padding(14.dp),
+                                verticalAlignment=Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title,fontSize=17.sp,fontWeight=FontWeight.Bold,color=RInk)
+                                    if(item.note.isNotBlank()) {
+                                        Spacer(Modifier.height(5.dp))
+                                        Text(item.note,fontSize=16.sp,lineHeight=24.sp,fontWeight=FontWeight.Medium,color=RInk)
+                                    }
+                                    Spacer(Modifier.height(7.dp))
+                                    Text(formatJalaliDate(if(item.enabled) ReminderStore.next(item) else item.at)+"  •  "+SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(if(item.enabled) ReminderStore.next(item) else item.at)),
+                                        fontSize=13.sp,color=RPurple,fontWeight=FontWeight.SemiBold)
+                                    Text(when(item.repeat){1->"تکرار روزانه";2->"تکرار هفتگی";else->"فقط یک‌بار"} ,
+                                        fontSize=12.sp,color=RMuted)
                                 }
+                                Switch(checked=item.enabled,onCheckedChange={ReminderStore.put(context,item.copy(enabled=it));reload()},
+                                    colors=SwitchDefaults.colors(checkedThumbColor=Color.White,checkedTrackColor=RMint))
                             }
-                            Switch(checked=item.enabled,onCheckedChange={ReminderStore.put(context,item.copy(enabled=it));reload()},
-                                colors=SwitchDefaults.colors(checkedThumbColor=Color.White,checkedTrackColor=RMint))
+                            Row(
+                                modifier=Modifier.fillMaxWidth().padding(start=12.dp,end=12.dp,top=1.dp),
+                                horizontalArrangement=Arrangement.spacedBy(18.dp),
+                                verticalAlignment=Alignment.CenterVertically
+                            ) {
+                                Text("ویرایش",fontSize=14.sp,color=RPurple,fontWeight=FontWeight.Bold,
+                                    modifier=Modifier.clickable{editing=item;editor=true}.padding(horizontal=5.dp,vertical=5.dp))
+                                Text("حذف",fontSize=14.sp,color=Color(0xFFCE666B),fontWeight=FontWeight.Bold,
+                                    modifier=Modifier.clickable{ReminderStore.delete(context,item.id);reload()}.padding(horizontal=5.dp,vertical=5.dp))
+                            }
                         }
                     }
                 }
