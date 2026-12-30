@@ -173,16 +173,16 @@ private fun ReminderEditor(existing:ReminderItem?,onDismiss:()->Unit,onSave:(Rem
                 Spacer(Modifier.height(12.dp))
                 Text("زمان یادآوری",fontWeight=FontWeight.Bold,color=RPurple)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick={showJalaliPicker=true},modifier=Modifier.weight(1f)) {Text(dateLabel,fontSize=15.sp,fontWeight=FontWeight.Bold)}
-                    OutlinedButton(onClick={showScrollTimePicker=true},modifier=Modifier.weight(1f)){Text(timeLabel,fontSize=17.sp,fontWeight=FontWeight.Bold)}
+                    OutlinedButton(onClick={showJalaliPicker=true},modifier=Modifier.weight(1f).height(58.dp),
+                        contentPadding=PaddingValues(horizontal=10.dp,vertical=8.dp)) {
+                        Text(dateLabel,fontSize=19.sp,fontWeight=FontWeight.ExtraBold,color=RInk)
+                    }
+                    OutlinedButton(onClick={showScrollTimePicker=true},modifier=Modifier.weight(1f).height(58.dp),
+                        contentPadding=PaddingValues(horizontal=10.dp,vertical=8.dp)) {
+                        Text(timeLabel,fontSize=20.sp,fontWeight=FontWeight.ExtraBold,color=RInk)
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth().background(RLilac,RoundedCornerShape(13.dp)).padding(horizontal=12.dp,vertical=10.dp),
-                    horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                    Text("تاریخ و زمان انتخاب‌شده",fontSize=13.sp,color=RInk,fontWeight=FontWeight.SemiBold)
-                    Text("$dateLabel  •  $timeLabel",fontSize=17.sp,color=RPurple,fontWeight=FontWeight.ExtraBold)
-                }
-                Spacer(Modifier.height(12.dp))
                 Text("تکرار",fontWeight=FontWeight.Bold,color=RPurple)
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     listOf("یک‌بار","روزانه","هفتگی").forEachIndexed{i,s->
