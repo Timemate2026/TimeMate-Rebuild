@@ -97,7 +97,7 @@ fun WeatherGlyph(code: Int, isDay: Boolean, modifier: Modifier = Modifier) {
     val tint = Color(0xFFB58A32)
     val image = when (code) {
         0 -> if (isDay) Icons.Rounded.WbSunny else Icons.Rounded.DarkMode
-        1, 2 -> if (isDay) Icons.Rounded.PartlyCloudyDay else Icons.Rounded.NightsStay
+        1, 2 -> if (isDay) Icons.Rounded.WbCloudy else Icons.Rounded.NightsStay
         3, 45, 48 -> Icons.Rounded.Cloud
         in 51..67, in 80..82 -> Icons.Rounded.Grain
         in 71..77, in 85..86 -> Icons.Rounded.AcUnit
