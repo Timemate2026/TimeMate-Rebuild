@@ -23,13 +23,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Prepare launcher icon and alarm audio assets
+      - name: Prepare launcher icon, menu icons, and alarm audio assets
         run: |
-          mkdir -p app/src/main/res/drawable app/src/main/res/mipmap-nodpi app/src/main/assets/alarm_sounds
+          mkdir -p app/src/main/res/drawable app/src/main/res/drawable-nodpi app/src/main/res/mipmap-nodpi app/src/main/assets/alarm_sounds
           cp timemate_launcher.webp app/src/main/res/drawable/timemate_launcher.webp
           cp timemate_launcher.webp app/src/main/res/mipmap-nodpi/ic_launcher.webp
+          cp app/src/main/res/drawable-nodpi/menu_icons/*.png app/src/main/res/drawable-nodpi/
           unzip -o Alarms-TimeMate.zip -d /tmp/timemate-alarm-audio
           find /tmp/timemate-alarm-audio -type f \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.ogg' -o -iname '*.m4a' -o -iname '*.aac' \) -exec cp {} app/src/main/assets/alarm_sounds/ \;
+          echo "Imported menu icons:"
+          find app/src/main/res/drawable-nodpi -maxdepth 1 -type f -name 'icon_*.png' -printf '%f\n'
           echo "Imported audio assets:"
           find app/src/main/assets/alarm_sounds -type f -printf '%f\n'
       - name: Build APK
