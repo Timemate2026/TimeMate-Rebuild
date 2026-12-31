@@ -315,13 +315,45 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.title,
-                            tint = PrimaryBlue,
-                            modifier = Modifier.size(36.dp)
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        // Raised gold medallion: layered icon treatment without changing card geometry.
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .shadow(7.dp, RoundedCornerShape(18.dp), clip = false)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFFFFF6D8), Color(0xFFE5BD69), Color(0xFF9B6B24))
+                                    ),
+                                    RoundedCornerShape(18.dp)
+                                )
+                                .border(
+                                    1.2.dp,
+                                    Brush.linearGradient(listOf(Color(0xFFFFFDF3), Color(0xFFB88736), Color(0xFFFFE9A6))),
+                                    RoundedCornerShape(18.dp)
+                                )
+                                .padding(5.dp)
+                                .background(
+                                    Brush.linearGradient(listOf(Color(0xFF3C2B16), Color(0xFF17130E))),
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .border(1.dp, Color(0xFFB98A3E), RoundedCornerShape(14.dp))
+                                .padding(8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = Color(0xFF6D4A18),
+                                modifier = Modifier.size(35.dp).graphicsLayer { translationY = 1.5.dp.toPx() }
+                            )
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = item.title,
+                                tint = Color(0xFFFFE6A0),
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = item.title,
                             fontSize = 15.sp,
@@ -448,19 +480,32 @@ private fun HomeMenuCard(
 
     Box(
         modifier = modifier
+            .shadow(8.dp, outerShape, clip = false)
             .clip(outerShape)
-            .background(Color.White)
-            .border(2.dp, Color(0xFF171717), outerShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFFFFF4D6), Color(0xFFD8B66F), Color(0xFF8F642A), Color(0xFFF8E4B0))
+                )
+            )
+            .border(
+                1.5.dp,
+                Brush.linearGradient(listOf(Color(0xFFFFFDF4), Color(0xFF9A6A28), Color(0xFFFFE8A5))),
+                outerShape
+            )
             .clickable(onClick = onClick)
-            .padding(5.dp)
+            .padding(3.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(innerShape)
-                .background(Color.White)
-                .border(1.dp, Color(0xFF444444), innerShape)
-                .padding(10.dp),
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFFFFFEFA), Color(0xFFF5F0E5), Color(0xFFEAE0CC))
+                    )
+                )
+                .border(1.dp, Color(0xFF49371F), innerShape)
+                .padding(8.dp),
             content = content
         )
     }
