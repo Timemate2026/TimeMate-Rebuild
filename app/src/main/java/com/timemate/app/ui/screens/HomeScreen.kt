@@ -343,7 +343,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         Spacer(modifier = Modifier.height(20.dp))
 
         Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
-            Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-38).dp)) {
+            Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
                 DigitalClock()
             }
             WeatherWidget(
