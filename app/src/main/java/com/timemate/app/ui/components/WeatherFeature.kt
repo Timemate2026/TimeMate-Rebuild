@@ -222,11 +222,29 @@ fun WeatherWidget(
             Icon(Icons.Rounded.CloudQueue, null, tint = Color(0xFFB58A32), modifier = Modifier.size(35.dp))
             Text("آب‌وهوا", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF38342D))
         }
-        Text(place?.name ?: "انتخاب شهر", fontSize = 11.sp, color = Color(0xFF89857D), maxLines = 1)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            if (loading && weather != null) CircularProgressIndicator(modifier = Modifier.size(11.dp), color = Color(0xFFB58A32), strokeWidth = 1.5.dp)
-            else Icon(Icons.Rounded.Refresh, null, tint = Color(0xFFB58A32), modifier = Modifier.size(13.dp).clickable(onClick = onRefresh))
-            Text("به‌روزرسانی", fontSize = 9.sp, color = Color(0xFF9A927F), modifier = Modifier.clickable(onClick = onRefresh).padding(start = 2.dp))
+            Text(
+                place?.name ?: "انتخاب شهر",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF89857D),
+                maxLines = 1
+            )
+            Spacer(Modifier.width(4.dp))
+            if (loading && weather != null) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(12.dp),
+                    color = Color(0xFFB58A32),
+                    strokeWidth = 1.5.dp
+                )
+            } else {
+                Icon(
+                    Icons.Rounded.Refresh,
+                    contentDescription = "به‌روزرسانی آب‌وهوا",
+                    tint = Color(0xFFB58A32),
+                    modifier = Modifier.size(14.dp).clickable(onClick = onRefresh)
+                )
+            }
         }
     }
 }
