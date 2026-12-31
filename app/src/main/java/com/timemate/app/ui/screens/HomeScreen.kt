@@ -84,7 +84,7 @@ private fun paletteBrush(choice: PaletteChoice, index: Int): Brush {
 
 data class HomeItem(
     val title: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val iconRes: Int,
     val route: String
 )
 
@@ -174,12 +174,12 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }
     }
     val items = listOf(
-        HomeItem("بیدارباش", Icons.Rounded.Alarm, "alarm"),
-        HomeItem("یادآور", Icons.Rounded.Notifications, "reminder"),
-        HomeItem("یادآور دارو", Icons.Rounded.Medication, "medicine"),
-        HomeItem("کرنومتر", Icons.Rounded.Timer, "stopwatch"),
-        HomeItem("ساعت جهانی", Icons.Rounded.Public, "worldclock"),
-        HomeItem("دستیار صوتی", Icons.Rounded.Mic, "assistant")
+        HomeItem("بیدارباش", R.drawable.home_alarm, "alarm"),
+        HomeItem("یادآور", R.drawable.home_reminder, "reminder"),
+        HomeItem("یادآور دارو", R.drawable.home_medicine, "medicine"),
+        HomeItem("کرنومتر", R.drawable.home_stopwatch, "stopwatch"),
+        HomeItem("ساعت جهانی", R.drawable.home_worldclock, "worldclock"),
+        HomeItem("دستیار صوتی", R.drawable.home_assistant, "assistant")
     )
 
     val homeBackgroundBrush = if (backgroundGradientColors.isNotEmpty()) Brush.linearGradient(backgroundGradientColors.map { Color(it) }) else Brush.linearGradient(listOf(Color(backgroundColor), Color(backgroundColor)))
@@ -340,17 +340,11 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                                 .padding(8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = null,
-                                tint = Color(0xFF6D4A18),
-                                modifier = Modifier.size(35.dp).graphicsLayer { translationY = 1.5.dp.toPx() }
-                            )
-                            Icon(
-                                imageVector = item.icon,
+                            Image(
+                                painter = painterResource(id = item.iconRes),
                                 contentDescription = item.title,
-                                tint = Color(0xFFFFE6A0),
-                                modifier = Modifier.size(34.dp)
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(35.dp)
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
