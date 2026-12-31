@@ -304,13 +304,11 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                                     center = center,
                                     radius = size.width / 2f
                                 )
-                                drawContext.transform.scale(1f, 0.22f, center.x, center.y)
-                                drawCircle(
+                                drawOval(
                                     brush = softShadow,
-                                    radius = size.width / 2f,
-                                    center = center
+                                    topLeft = androidx.compose.ui.geometry.Offset.Zero,
+                                    size = size
                                 )
-                                drawContext.transform.scale(1f, 1f / 0.22f, center.x, center.y)
                             }
                             Image(
                                 painter = painterResource(id = item.icon),
