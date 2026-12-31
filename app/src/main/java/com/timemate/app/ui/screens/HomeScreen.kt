@@ -84,7 +84,7 @@ private fun paletteBrush(choice: PaletteChoice, index: Int): Brush {
 
 data class HomeItem(
     val title: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: Int,
     val route: String
 )
 
@@ -174,12 +174,12 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }
     }
     val items = listOf(
-        HomeItem("بیدارباش", Icons.Rounded.Alarm, "alarm"),
-        HomeItem("یادآور", Icons.Rounded.Notifications, "reminder"),
-        HomeItem("یادآور دارو", Icons.Rounded.Medication, "medicine"),
-        HomeItem("کرنومتر", Icons.Rounded.Timer, "stopwatch"),
-        HomeItem("ساعت جهانی", Icons.Rounded.Public, "worldclock"),
-        HomeItem("دستیار صوتی", Icons.Rounded.Mic, "assistant")
+        HomeItem("بیدارباش", R.drawable.icon_alarm, "alarm"),
+        HomeItem("یادآور", R.drawable.icon_reminder, "reminder"),
+        HomeItem("یادآور دارو", R.drawable.icon_medicine, "medicine"),
+        HomeItem("کرنومتر", R.drawable.icon_stopwatch, "stopwatch"),
+        HomeItem("ساعت جهانی", R.drawable.icon_worldclock, "worldclock"),
+        HomeItem("دستیار صوتی", R.drawable.icon_voice, "assistant")
     )
 
     val homeBackgroundBrush = if (backgroundGradientColors.isNotEmpty()) Brush.linearGradient(backgroundGradientColors.map { Color(it) }) else Brush.linearGradient(listOf(Color(backgroundColor), Color(backgroundColor)))
@@ -315,10 +315,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            imageVector = item.icon,
+                        Image(
+                            painter = painterResource(id = item.icon),
                             contentDescription = item.title,
-                            tint = PrimaryBlue,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.size(36.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
