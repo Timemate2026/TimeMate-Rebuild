@@ -311,17 +311,16 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         }
                     }
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().padding(vertical = 1.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Image(
                             painter = painterResource(id = item.icon),
                             contentDescription = item.title,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(82.dp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = item.title,
                             fontSize = 15.sp,
