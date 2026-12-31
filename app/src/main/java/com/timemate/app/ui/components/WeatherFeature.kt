@@ -153,52 +153,85 @@ fun WeatherLocationDialog(
     var searching by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<WeatherPlace?>(null) }
+
+    // جست‌وجوی خودکار پس از وارد شدن حداقل سه حرف؛ با تغییر متن، درخواست قبلی لغو می‌شود.
+    LaunchedEffect(query, visible) {
+        val term = query.trim()
+        if (term.length < 3) {
+            results = emptyList()
+            searching = false
+            error = null
+            selected = null
+        } else {
+            kotlinx.coroutines.delay(450)
+            searching = true
+            error = null
+            selected = null
+            try {
+                val found = searchWeatherPlaces(term)
+                if (query.trim() == term) {
+                    results = found
+                    if (found.isEmpty()) error = "مکانی با این نام پیدا نشد."
+                }
+            } catch (_: Exception) {
+                if (query.trim() == term) {
+                    results = emptyList()
+                    error = "جست‌وجو انجام نشد؛ اتصال اینترنت را بررسی کن."
+                }
+            } finally {
+                if (query.trim() == term) searching = false
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("انتخاب شهر برای آب‌وهوا", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("نام شهر، روستا یا منطقه را جست‌وجو کن.", fontSize = 12.sp, color = Color(0xFF777777))
+                Text("نام شهر، روستا یا منطقه را فارسی یا انگلیسی بنویس؛ از سه حرف به بعد نتایج نمایش داده می‌شوند.", fontSize = 12.sp, color = Color(0xFF777777))
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = it; error = null },
+                    onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("نام مکان") },
+                    label = { Text("نام شهر یا مکان") },
                     trailingIcon = {
-                        IconButton(onClick = {
-                            if (query.trim().length >= 2) {
-                                searching = true
-                                error = null
-                            }
-                        }) { Icon(Icons.Rounded.Search, contentDescription = "جست‌وجو") }
+                        if (searching) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Rounded.Search, contentDescription = "جست‌وجوی خودکار")
+                        }
                     }
                 )
-                LaunchedEffect(searching) {
-                    if (searching) {
-                        try {
-                            results = searchWeatherPlaces(query)
-                            if (results.isEmpty()) error = "مکانی با این نام پیدا نشد."
-                        } catch (_: Exception) {
-                            error = "ارتباط برقرار نشد؛ دوباره تلاش کن."
-                        } finally { searching = false }
-                    }
+                if (query.trim().length < 3) {
+                    Text("برای شروع جست‌وجو حداقل ۳ حرف وارد کن.", fontSize = 11.sp, color = Color.Gray)
                 }
                 if (searching) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                LazyColumn(Modifier.heightIn(max = 230.dp)) {
-                    items(results) { place ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    items(results, key = { "${it.name}-${it.latitude}-${it.longitude}" }) { place ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { selected = place }.background(
-                                if (selected == place) Color(0xFFF4EBD9) else Color.Transparent,
-                                RoundedCornerShape(10.dp)
-                            ).padding(10.dp),
+                            Modifier.fillMaxWidth()
+                                .clickable { selected = place }
+                                .background(
+                                    if (selected == place) Color(0xFFF4EBD9) else Color.Transparent,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Rounded.LocationOn, null, tint = Color(0xFFB58A32))
                             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                                 Text(place.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text(listOf(place.region, place.country).filter { it.isNotBlank() }.distinct().joinToString("، "), fontSize = 11.sp, color = Color.Gray)
+                                Text(
+                                    listOf(place.region, place.country).filter { it.isNotBlank() }.distinct().joinToString("، "),
+                                    fontSize = 11.sp,
+                                    color = Color.Gray
+                                )
                             }
                             if (selected == place) Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFFB58A32))
                         }
@@ -209,7 +242,7 @@ fun WeatherLocationDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { selected?.let(onSelect) }, enabled = selected != null) { Text("تأیید و ثبت") }
+            TextButton(onClick = { selected?.let(onSelect) }, enabled = selected != null) { Text("ثبت شهر") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
