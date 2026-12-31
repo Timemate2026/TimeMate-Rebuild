@@ -269,22 +269,73 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     tint = Color(0xFF171717),
                     modifier = Modifier.size(34.dp).clickable { menuExpanded = true }
                 )
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("تغییر تم برنامه", fontWeight = FontWeight.SemiBold) },
-                        onClick = { menuExpanded = false; showThemeChoices = true }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("آب‌وهوا", fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.width(8.dp))
-                                Text(weatherPlace?.name ?: "انتخاب شهر", color = Color(0xFF9A927F), fontSize = 12.sp)
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier
+                        .width(292.dp)
+                        .background(Color(0xFFFFFEFC), RoundedCornerShape(20.dp))
+                        .border(1.dp, Color(0xFFE6DFD2), RoundedCornerShape(20.dp))
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Text(
+                            text = "تنظیمات برنامه",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF9B8B6D),
+                            modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 3.dp, bottom = 8.dp)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 62.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .clickable { menuExpanded = false; showThemeChoices = true }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Palette, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("تغییر تم برنامه", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
+                            Spacer(Modifier.weight(1f))
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                listOf(backgroundColor, 0xFFF7F5F0.toInt(), 0xFFE7EEF2.toInt()).forEach { swatch ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(17.dp)
+                                            .background(Color(swatch), RoundedCornerShape(50))
+                                            .border(1.dp, Color(0xFFB9B2A5), RoundedCornerShape(50))
+                                    )
+                                }
                             }
-                        },
-                        leadingIcon = { Icon(Icons.Rounded.CloudQueue, contentDescription = null, tint = Color(0xFFB58A32)) },
-                        onClick = { menuExpanded = false; weatherDialog = true }
-                    )
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
+                                .background(Color(0xFFECE7DE))
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 66.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .clickable { menuExpanded = false; weatherDialog = true }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.CloudQueue, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                                Text("آب‌وهوا", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
+                                Text(
+                                    weatherPlace?.let { listOf(it.name, it.country).filter { part -> part.isNotBlank() }.joinToString("، ") } ?: "برای انتخاب شهر لمس کنید",
+                                    color = Color(0xFF9A927F),
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
+                        }
+                    }
                 }
             }
         }
