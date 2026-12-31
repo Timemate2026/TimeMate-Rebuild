@@ -59,8 +59,8 @@ suspend fun searchWeatherPlaces(query: String): List<WeatherPlace> = withContext
         val name = item.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
         WeatherPlace(
             name = name,
-            region = item.optString("admin1").takeUnless { it == "null" },
-            country = item.optString("country").takeUnless { it == "null" },
+            region = item.optString("admin1").takeUnless { it == "null" } ?: "",
+            country = item.optString("country").takeUnless { it == "null" } ?: "",
             latitude = item.optDouble("latitude"),
             longitude = item.optDouble("longitude")
         )
