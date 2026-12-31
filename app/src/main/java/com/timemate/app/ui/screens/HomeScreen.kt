@@ -46,6 +46,11 @@ import androidx.compose.ui.unit.sp
 import com.timemate.app.R
 import com.timemate.app.ui.components.DigitalClock
 import com.timemate.app.ui.components.NeoCard
+import com.timemate.app.ui.components.WeatherPlace
+import com.timemate.app.ui.components.CurrentWeather
+import com.timemate.app.ui.components.WeatherWidget
+import com.timemate.app.ui.components.WeatherLocationDialog
+import com.timemate.app.ui.components.fetchCurrentWeather
 import com.timemate.app.ui.theme.BackgroundLight
 import com.timemate.app.ui.theme.PrimaryBlue
 import com.timemate.app.ui.theme.TextPrimary
@@ -96,6 +101,31 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     var backgroundColor by remember { mutableIntStateOf(appearancePrefs.getInt("background_color", 0xFFE0E5EC.toInt())) }
     var backgroundImageUri by remember { mutableStateOf(appearancePrefs.getString("background_image", null)?.let(Uri::parse)) }
     var menuExpanded by remember { mutableStateOf(false) }
+    val weatherPrefs = remember(context) { context.getSharedPreferences("timemate_weather", 0) }
+    var weatherDialog by remember { mutableStateOf(false) }
+    var weatherRefresh by remember { mutableIntStateOf(0) }
+    var weatherLoading by remember { mutableStateOf(false) }
+    var currentWeather by remember { mutableStateOf<CurrentWeather?>(null) }
+    var weatherPlace by remember {
+        mutableStateOf(
+            if (weatherPrefs.contains("latitude") && weatherPrefs.contains("longitude")) WeatherPlace(
+                weatherPrefs.getString("name", "") ?: "",
+                weatherPrefs.getString("region", "") ?: "",
+                weatherPrefs.getString("country", "") ?: "",
+                weatherPrefs.getString("latitude", "0")!!.toDoubleOrNull() ?: 0.0,
+                weatherPrefs.getString("longitude", "0")!!.toDoubleOrNull() ?: 0.0
+            ) else null
+        )
+    }
+    LaunchedEffect(weatherPlace, weatherRefresh) {
+        val place = weatherPlace
+        if (place != null) {
+            weatherLoading = true
+            try { currentWeather = fetchCurrentWeather(place) }
+            catch (_: Exception) { currentWeather = null }
+            finally { weatherLoading = false }
+        } else currentWeather = null
+    }
     var showThemeChoices by remember { mutableStateOf(false) }
     var showPalette by remember { mutableStateOf(false) }
     var pendingColor by remember { mutableIntStateOf(backgroundColor) }
@@ -244,19 +274,35 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         text = { Text("تغییر تم برنامه", fontWeight = FontWeight.SemiBold) },
                         onClick = { menuExpanded = false; showThemeChoices = true }
                     )
+                    DropdownMenuItem(
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("آب‌وهوا", fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(8.dp))
+                                Text(weatherPlace?.name ?: "انتخاب شهر", color = Color(0xFF9A927F), fontSize = 12.sp)
+                            }
+                        },
+                        leadingIcon = { Icon(Icons.Rounded.CloudQueue, contentDescription = null, tint = Color(0xFFB58A32)) },
+                        onClick = { menuExpanded = false; weatherDialog = true }
+                    )
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .wrapContentWidth()
-                .offset(x = (-38).dp)
-        ) {
-            DigitalClock()
+        Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
+            Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-38).dp)) {
+                DigitalClock()
+            }
+            WeatherWidget(
+                place = weatherPlace,
+                weather = currentWeather,
+                loading = weatherLoading,
+                onRefresh = { weatherRefresh++ },
+                onOpenSettings = { weatherDialog = true },
+                modifier = Modifier.align(Alignment.CenterEnd).offset(x = 3.dp)
+            )
         }
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -342,6 +388,25 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 textAlign = TextAlign.Center
             )
         }
+
+    WeatherLocationDialog(
+        visible = weatherDialog,
+        currentPlace = weatherPlace,
+        onDismiss = { weatherDialog = false },
+        onSelect = { place ->
+            weatherPlace = place
+            weatherPrefs.edit()
+                .putString("name", place.name)
+                .putString("region", place.region)
+                .putString("country", place.country)
+                .putString("latitude", place.latitude.toString())
+                .putString("longitude", place.longitude.toString())
+                .apply()
+            currentWeather = null
+            weatherDialog = false
+            weatherRefresh++
+        }
+    )
 
     if (showThemeChoices) {
         AlertDialog(
