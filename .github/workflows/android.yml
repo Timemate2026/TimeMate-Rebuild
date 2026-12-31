@@ -25,8 +25,9 @@ jobs:
           gradle-version: '8.9'
       - name: Prepare launcher icon and alarm audio assets
         run: |
-          mkdir -p app/src/main/res/drawable-nodpi app/src/main/assets/alarm_sounds
-          cp 'timemate_launcher[1].webp' app/src/main/res/drawable-nodpi/timemate_launcher.webp
+          mkdir -p app/src/main/res/drawable app/src/main/res/mipmap-nodpi app/src/main/assets/alarm_sounds
+          cp timemate_launcher.webp app/src/main/res/drawable/timemate_launcher.webp
+          cp timemate_launcher.webp app/src/main/res/mipmap-nodpi/ic_launcher.webp
           unzip -o Alarms-TimeMate.zip -d /tmp/timemate-alarm-audio
           find /tmp/timemate-alarm-audio -type f \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.ogg' -o -iname '*.m4a' -o -iname '*.aac' \) -exec cp {} app/src/main/assets/alarm_sounds/ \;
           echo "Imported audio assets:"
