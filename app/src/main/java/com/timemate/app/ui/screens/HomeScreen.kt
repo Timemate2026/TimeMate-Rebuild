@@ -319,13 +319,13 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                             painter = painterResource(id = item.icon),
                             contentDescription = item.title,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(82.dp)
+                            modifier = Modifier.size(90.dp).shadow(8.dp, RoundedCornerShape(22.dp), clip = false)
                         )
                         Text(
                             text = item.title,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
-                            color = TextPrimary,
+                            color = TextPrimary.copy(alpha = 0.68f),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -442,25 +442,9 @@ private fun HomeMenuCard(
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val outerShape = RoundedCornerShape(20.dp)
-    val innerShape = RoundedCornerShape(15.dp)
-
     Box(
         modifier = modifier
-            .clip(outerShape)
-            .background(Color.White)
-            .border(2.dp, Color(0xFF171717), outerShape)
-            .clickable(onClick = onClick)
-            .padding(5.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(innerShape)
-                .background(Color.White)
-                .border(1.dp, Color(0xFF444444), innerShape)
-                .padding(10.dp),
-            content = content
-        )
-    }
+            .clickable(onClick = onClick),
+        content = content
+    )
 }
