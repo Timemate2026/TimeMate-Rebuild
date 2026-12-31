@@ -277,39 +277,6 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     onClick = { onNavigate(item.route) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                    val badgeCount = when (item.route) {
-                        "alarm" -> activeAlarmCount
-                        "reminder" -> activeReminderCount
-                        "medicine" -> activeMedicineCount
-                        else -> 0
-                    }
-                    if (badgeCount > 0) {
-                        val badgeBackground = when (item.route) {
-                            "reminder" -> Color(0xFFEDE7FA)
-                            "medicine" -> Color(0xFFE2F0EA)
-                            else -> Color(0xFFF7F0E2)
-                        }
-                        val badgeBorder = when (item.route) {
-                            "reminder" -> Color(0xFF9A87D1)
-                            "medicine" -> Color(0xFF5C9B83)
-                            else -> Color(0xFFB89453)
-                        }
-                        val badgeText = when (item.route) {
-                            "reminder" -> Color(0xFF59468F)
-                            "medicine" -> Color(0xFF236B55)
-                            else -> Color(0xFF765A2D)
-                        }
-                        Box(
-                            modifier = Modifier.align(Alignment.TopEnd)
-                                .sizeIn(minWidth = 27.dp, minHeight = 27.dp)
-                                .background(badgeBackground, RoundedCornerShape(50))
-                                .border(1.dp, badgeBorder, RoundedCornerShape(50))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("$badgeCount", color = badgeText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
                     Column(
                         modifier = Modifier.fillMaxSize().padding(vertical = 1.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -444,6 +411,7 @@ private fun HomeMenuCard(
 ) {
     Box(
         modifier = modifier
+            .background(Color.Transparent)
             .clickable(onClick = onClick),
         content = content
     )
