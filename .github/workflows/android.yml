@@ -2,7 +2,7 @@ name: Build TimeMate APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, luxury-home-cards]
   workflow_dispatch:
 
 permissions:
