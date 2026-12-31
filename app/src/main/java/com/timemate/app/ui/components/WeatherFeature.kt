@@ -94,17 +94,106 @@ fun weatherDescription(code: Int, isDay: Boolean): String = when (code) {
 
 @Composable
 fun WeatherGlyph(code: Int, isDay: Boolean, modifier: Modifier = Modifier) {
-    val tint = Color(0xFFB58A32)
-    val image = when (code) {
-        0 -> if (isDay) Icons.Rounded.WbSunny else Icons.Rounded.DarkMode
-        1, 2 -> if (isDay) Icons.Rounded.WbCloudy else Icons.Rounded.NightsStay
-        3, 45, 48 -> Icons.Rounded.Cloud
-        in 51..67, in 80..82 -> Icons.Rounded.Grain
-        in 71..77, in 85..86 -> Icons.Rounded.AcUnit
-        in 95..99 -> Icons.Rounded.Thunderstorm
-        else -> Icons.Rounded.CloudQueue
+    val motion = rememberInfiniteTransition(label = "weather-motion")
+    val phase by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(1500, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+        ),
+        label = "weather-phase"
+    )
+    val sunAngle by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(18000, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+        ),
+        label = "sun-rotation"
+    )
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val sx = size.width / 100f
+        val sy = size.height / 86f
+        fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * sx, y * sy)
+        val cloud = androidx.compose.ui.graphics.Path().apply {
+            moveTo(22f*sx, 59f*sy)
+            cubicTo(12f*sx,59f*sy, 9f*sx,50f*sy, 14f*sx,43f*sy)
+            cubicTo(18f*sx,35f*sy, 27f*sx,32f*sy, 35f*sx,36f*sy)
+            cubicTo(38f*sx,20f*sy, 57f*sx,17f*sy, 66f*sx,34f*sy)
+            cubicTo(78f*sx,30f*sy, 89f*sx,39f*sy, 86f*sx,50f*sy)
+            cubicTo(85f*sx,56f*sy, 79f*sx,60f*sy, 72f*sx,60f*sy)
+            close()
+        }
+        val sunny = code == 0 || code == 1 || code == 2
+        val rainy = code in 51..67 || code in 80..82 || code in 95..99
+        val snowy = code in 71..77 || code in 85..86
+        val storm = code in 95..99
+        val fog = code == 45 || code == 48
+
+        if (sunny && isDay) {
+            val center = p(35f, 30f)
+            val radius = 14f * sx
+            for (i in 0 until 8) {
+                val a = Math.toRadians((i * 45f + sunAngle).toDouble())
+                val inner = 19f * sx
+                val outer = 25f * sx
+                val x1 = center.x + kotlin.math.cos(a).toFloat() * inner
+                val y1 = center.y + kotlin.math.sin(a).toFloat() * inner
+                val x2 = center.x + kotlin.math.cos(a).toFloat() * outer
+                val y2 = center.y + kotlin.math.sin(a).toFloat() * outer
+                drawLine(Color(0xFFFFB938), p( x1/sx, y1/sy), p(x2/sx, y2/sy), strokeWidth = 3.2f*sx, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            drawCircle(brush = androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFFFF2A8), Color(0xFFFFB52E)), center, radius), radius = radius, center = center)
+        } else if (!isDay && (code == 0 || code == 1 || code == 2)) {
+            drawCircle(Color(0xFFFFD66B), 15f*sx, p(36f,29f))
+            drawCircle(Color(0xFFF9F7F0), 13f*sx, p(43f,24f))
+            listOf(p(75f,22f),p(87f,35f),p(62f,14f)).forEachIndexed { i, pt ->
+                drawCircle(Color(0xFFFFD77A), (1.5f + (i%2))*sx, pt)
+            }
+        }
+
+        if (rainy || snowy || fog || code == 3 || (code in 1..2)) {
+            if (rainy) {
+                val dropXs = listOf(27f, 48f, 69f, 82f)
+                dropXs.forEachIndexed { i, x ->
+                    val y = 62f + ((phase * 17f + i * 7f) % 18f)
+                    if (storm && i == 2) {
+                        val bolt = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(58f*sx,61f*sy); lineTo(50f*sx,73f*sy); lineTo(57f*sx,73f*sy); lineTo(53f*sx,84f*sy)
+                        }
+                        drawPath(bolt, Color(0xFFFFC43D), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f*sx, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    } else {
+                        drawLine(Color(0xFF62BCEB), p(x, y), p(x-4f, y+8f), strokeWidth = 3f*sx, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                }
+            } else if (snowy) {
+                listOf(27f, 46f, 67f, 82f).forEachIndexed { i, x ->
+                    val y = 65f + ((phase * 13f + i * 6f) % 17f)
+                    drawCircle(Color(0xFF8BCDF1), (2.5f + (i%2))*sx, p(x,y))
+                    drawCircle(Color.White.copy(alpha=.85f), 1.1f*sx, p(x-0.8f,y-0.8f))
+                }
+            } else if (fog) {
+                for (i in 0..2) {
+                    val y = 66f + i*7f
+                    drawLine(Color(0xFF9EB8C5).copy(alpha=.85f), p(25f,y), p(76f,y), strokeWidth=2.8f*sx, cap=androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+        }
+
+        drawPath(
+            cloud,
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFFFFFFF), Color(0xFFDCEAF4), Color(0xFFAAC9DC)),
+                start = p(35f,22f), end = p(65f,63f)
+            )
+        )
+        drawPath(cloud, color = Color(0xFF8FAFC2).copy(alpha=.65f), style = androidx.compose.ui.graphics.drawscope.Stroke(width=1.2f*sx))
+        if (code == 3) {
+            drawCircle(Color(0xFF9BB8CA).copy(alpha=.6f), 2f*sx, p(29f,44f))
+        }
     }
-    Icon(imageVector = image, contentDescription = weatherDescription(code, isDay), tint = tint, modifier = modifier)
 }
 
 @Composable
@@ -117,15 +206,15 @@ fun WeatherWidget(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.width(104.dp).clickable(onClick = onOpenSettings).padding(vertical = 5.dp),
+        modifier = modifier.width(128.dp).clickable(onClick = onOpenSettings).padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         if (loading && weather == null) {
             CircularProgressIndicator(modifier = Modifier.size(31.dp), color = Color(0xFFB58A32), strokeWidth = 2.dp)
         } else if (weather != null) {
-            WeatherGlyph(weather.code, weather.isDay, Modifier.size(39.dp))
-            Text("${weather.temperature}°", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Color(0xFF252525))
+            WeatherGlyph(weather.code, weather.isDay, Modifier.size(76.dp))
+            Text("${weather.temperature}°", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Color(0xFF252525))
             Text(weatherDescription(weather.code, weather.isDay), fontSize = 10.sp, color = Color(0xFF77736B), textAlign = TextAlign.Center, maxLines = 1)
         } else {
             Icon(Icons.Rounded.CloudQueue, null, tint = Color(0xFFB58A32), modifier = Modifier.size(35.dp))
