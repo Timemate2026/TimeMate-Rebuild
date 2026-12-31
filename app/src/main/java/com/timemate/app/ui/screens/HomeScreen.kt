@@ -1,6 +1,7 @@
 package com.timemate.app.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.BitmapFactory
@@ -32,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -287,15 +287,31 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                             modifier = Modifier.size(93.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Box(
+                            Canvas(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .offset(y = 3.dp)
-                                    .width(48.dp)
-                                    .height(3.dp)
-                                    .blur(4.dp)
-                                    .background(Color.Black.copy(alpha = 0.24f), RoundedCornerShape(50))
-                            )
+                                    .offset(y = 5.dp)
+                                    .width(64.dp)
+                                    .height(12.dp)
+                            ) {
+                                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                                val softShadow = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.22f),
+                                        Color.Black.copy(alpha = 0.10f),
+                                        Color.Transparent
+                                    ),
+                                    center = center,
+                                    radius = size.width / 2f
+                                )
+                                drawContext.transform.scale(1f, 0.22f, center.x, center.y)
+                                drawCircle(
+                                    brush = softShadow,
+                                    radius = size.width / 2f,
+                                    center = center
+                                )
+                                drawContext.transform.scale(1f, 1f / 0.22f, center.x, center.y)
+                            }
                             Image(
                                 painter = painterResource(id = item.icon),
                                 contentDescription = item.title,
