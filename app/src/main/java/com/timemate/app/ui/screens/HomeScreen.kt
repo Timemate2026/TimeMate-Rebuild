@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -282,12 +283,26 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Image(
-                            painter = painterResource(id = item.icon),
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(90.dp).shadow(8.dp, RoundedCornerShape(22.dp), clip = false)
-                        )
+                        Box(
+                            modifier = Modifier.size(93.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .offset(y = 3.dp)
+                                    .width(48.dp)
+                                    .height(3.dp)
+                                    .blur(4.dp)
+                                    .background(Color.Black.copy(alpha = 0.24f), RoundedCornerShape(50))
+                            )
+                            Image(
+                                painter = painterResource(id = item.icon),
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(93.dp)
+                            )
+                        }
                         Text(
                             text = item.title,
                             fontSize = 15.sp,
