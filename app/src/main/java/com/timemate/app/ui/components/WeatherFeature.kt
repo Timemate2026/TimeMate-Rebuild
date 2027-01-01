@@ -224,14 +224,15 @@ fun WeatherWidget(
             if (loading && weather == null) {
                 CircularProgressIndicator(modifier = Modifier.size(34.dp), color = Color(0xFFB58A32), strokeWidth = 2.dp)
             } else if (weather != null) {
-                WeatherGlyph(weather.code, weather.isDay, Modifier.size(76.dp))
+                WeatherGlyph(weather.code, weather.isDay, Modifier.size(86.dp).offset(x = 10.dp, y = (-30).dp))
                 Spacer(Modifier.width(1.dp))
                 Text(
                     "${weather.temperature}°",
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF252525),
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.offset(x = (-40).dp)
                 )
             } else {
                 Icon(Icons.Rounded.CloudQueue, null, tint = Color(0xFFB58A32), modifier = Modifier.size(38.dp))
@@ -249,18 +250,18 @@ fun WeatherWidget(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    place?.name ?: "انتخاب شهر",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF76613C),
-                    maxLines = 1
-                )
-                Text(
                     weather?.let { weatherDescription(it.code, it.isDay) } ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF77736B),
                     textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+                Text(
+                    place?.name ?: "انتخاب شهر",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF76613C),
                     maxLines = 1
                 )
             }
