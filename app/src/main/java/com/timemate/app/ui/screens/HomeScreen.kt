@@ -110,6 +110,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     var backgroundColor by remember { mutableIntStateOf(appearancePrefs.getInt("background_color", 0xFFE0E5EC.toInt())) }
     var backgroundImageUri by remember { mutableStateOf(appearancePrefs.getString("background_image", null)?.let(Uri::parse)) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showVersionDialog by remember { mutableStateOf(false) }
     val weatherPrefs = remember(context) { context.getSharedPreferences("timemate_weather", 0) }
     var weatherDialog by remember { mutableStateOf(false) }
     var weatherForecastDialog by remember { mutableStateOf(false) }
@@ -368,6 +369,46 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .clickable { menuExpanded = false; onNavigate("guide") }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("راهنمای برنامه", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
+                            Spacer(Modifier.weight(1f))
+                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
+                                .background(Color(0xFFECE7DE))
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .clickable { menuExpanded = false; showVersionDialog = true }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Info, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("Version", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
+                            Spacer(Modifier.weight(1f))
+                            Text(com.timemate.app.BuildConfig.VERSION_NAME, fontSize = 11.sp, color = Color(0xFF9A927F))
+                            Spacer(Modifier.width(5.dp))
+                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
+                                .background(Color(0xFFECE7DE))
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
                                 .heightIn(min = 66.dp)
                                 .clip(RoundedCornerShape(13.dp))
                                 .clickable { menuExpanded = false; weatherDialog = true }
@@ -526,6 +567,21 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 textAlign = TextAlign.Center
             )
         }
+
+    if (showVersionDialog) {
+        AlertDialog(
+            onDismissRequest = { showVersionDialog = false },
+            title = { Text("درباره TimeMate", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("TimeMate", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9B793A))
+                    Text("Version ${com.timemate.app.BuildConfig.VERSION_NAME}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("نسخه برنامه به‌صورت خودکار از مشخصات نصب‌شده برنامه خوانده می‌شود و با انتشار نسخه جدید تغییر می‌کند.", fontSize = 13.sp, color = TextPrimary)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showVersionDialog = false }) { Text("بستن") } }
+        )
+    }
 
     WeatherForecastDialog(
         visible = weatherForecastDialog,
