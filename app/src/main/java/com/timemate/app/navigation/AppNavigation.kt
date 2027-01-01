@@ -19,6 +19,7 @@ import com.timemate.app.ui.screens.ReminderScreen
 import com.timemate.app.ui.screens.StopwatchScreen
 import com.timemate.app.ui.screens.WorldClockScreen
 import com.timemate.app.ui.screens.MedicineScreen
+import com.timemate.app.ui.screens.GuideScreen
 
 @Composable
 fun AppNavigation() {
@@ -29,6 +30,9 @@ fun AppNavigation() {
             HomeScreen(onNavigate = { route ->
                 navController.navigate(route) { launchSingleTop = true }
             })
+        }
+        composable("guide") {
+            GuideScreen(onBack = { navController.popBackStack() })
         }
         composable("alarm") { AlarmScreen(onBack = { navController.popBackStack() }) }
         composable("stopwatch") { StopwatchScreen(onBack = { navController.popBackStack() }) }
