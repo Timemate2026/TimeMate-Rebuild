@@ -391,9 +391,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
                 DigitalClock()
             }
-            if (currentWeather != null) {
+            currentWeather?.let { weather ->
                 Text(
-                    "${currentWeather.temperature}°",
+                    "${weather.temperature}°",
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF252525),
