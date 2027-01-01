@@ -168,6 +168,11 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     val backgroundBitmap = remember(backgroundImageUri) {
         backgroundImageUri?.let { uri -> runCatching { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() }
     }
+    // Decode the bundled weather artwork directly to a Bitmap. Compose painterResource()
+    // assumes a BitmapDrawable for this WebP resource on some Android versions and can crash.
+    val weatherPanelBitmap = remember(context) {
+        runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.weather_luxury_panel)?.asImageBitmap() }.getOrNull()
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val alarmPrefs = remember(context) { context.getSharedPreferences("timemate_alarms", 0) }
     var activeAlarmCount by remember { mutableIntStateOf(0) }
@@ -367,16 +372,18 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 
         Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
             // User-provided luxury black-and-gold panel, positioned to tuck beneath the clock rim.
-            Image(
-                painter = painterResource(id = R.drawable.weather_luxury_panel),
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .offset(x = 2.dp)
-                    .width(220.dp)
-                    .height(160.dp)
-            )
+            weatherPanelBitmap?.let { panelBitmap ->
+                Image(
+                    bitmap = panelBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset(x = 2.dp)
+                        .width(220.dp)
+                        .height(160.dp)
+                )
+            }
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
                 DigitalClock()
             }
