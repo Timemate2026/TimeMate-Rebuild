@@ -381,8 +381,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .width(225.dp)
-                        .height(287.dp)
+                        .offset(x = 9.dp)
+                        .width(252.dp)
+                        .height(322.dp)
                 )
             }
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
