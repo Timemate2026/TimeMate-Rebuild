@@ -169,10 +169,32 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     val backgroundBitmap = remember(backgroundImageUri) {
         backgroundImageUri?.let { uri -> runCatching { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() }
     }
-    // Decode the bundled weather artwork directly to a Bitmap. Compose painterResource()
-    // assumes a BitmapDrawable for this WebP resource on some Android versions and can crash.
+    // Decode the weather artwork and trim fully transparent canvas margins.
+    // The transparent pixels were creating a visible gap at the right edge even when
+    // the Image itself was aligned to the physical edge of the screen.
     val weatherPanelBitmap = remember(context) {
-        runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.weather_luxury_panel_fixed)?.asImageBitmap() }.getOrNull()
+        runCatching {
+            val source = BitmapFactory.decodeResource(context.resources, R.drawable.weather_luxury_panel_fixed)
+                ?: error("Weather artwork could not be decoded")
+            var left = source.width
+            var top = source.height
+            var right = -1
+            var bottom = -1
+            for (y in 0 until source.height) {
+                for (x in 0 until source.width) {
+                    if (android.graphics.Color.alpha(source.getPixel(x, y)) > 8) {
+                        if (x < left) left = x
+                        if (x > right) right = x
+                        if (y < top) top = y
+                        if (y > bottom) bottom = y
+                    }
+                }
+            }
+            val cropped = if (right >= left && bottom >= top) {
+                Bitmap.createBitmap(source, left, top, right - left + 1, bottom - top + 1)
+            } else source
+            cropped.asImageBitmap()
+        }.getOrNull()
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     val alarmPrefs = remember(context) { context.getSharedPreferences("timemate_alarms", 0) }
