@@ -285,37 +285,35 @@ fun WeatherWidget(
             )
         }
 
-        weather?.let {
+        Spacer(Modifier.height(2.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Text(
-                "${it.temperature}°",
-                fontSize = 29.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFFFF4E6),
+                weather?.let { weatherDescription(it.code, it.isDay) }
+                    ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFF2E8D7),
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+            weather?.let {
+                Text(
+                    "${it.temperature}°",
+                    fontSize = 29.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFFF4E6),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.offset(x = (-18).dp)
+                )
+            }
         }
-
-        Spacer(Modifier.height(2.dp))
-        Text(
-            weather?.let { weatherDescription(it.code, it.isDay) }
-                ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color(0xFFF2E8D7),
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
-        Text(
-            place?.name ?: "انتخاب شهر",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFFFFD27A),
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
         Row(
-            modifier = Modifier.padding(top = 3.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -330,9 +328,18 @@ fun WeatherWidget(
                     Icons.Rounded.Refresh,
                     contentDescription = "به‌روزرسانی آب‌وهوا",
                     tint = Color(0xFFFFC45C),
-                    modifier = Modifier.size(15.dp).clickable(onClick = onRefresh)
+                    modifier = Modifier.size(14.dp).clickable(onClick = onRefresh)
                 )
             }
+            Spacer(Modifier.width(3.dp))
+            Text(
+                place?.name ?: "انتخاب شهر",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFFFD27A),
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
         }
     }
 }
