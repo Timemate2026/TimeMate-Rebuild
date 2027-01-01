@@ -209,12 +209,12 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }
     }
     val items = listOf(
-        HomeItem("بیدارباش", R.drawable.home_alarm, "alarm"),
-        HomeItem("یادآور", R.drawable.home_reminder, "reminder"),
-        HomeItem("یادآور دارو", R.drawable.home_medicine, "medicine"),
-        HomeItem("کرنومتر", R.drawable.home_stopwatch, "stopwatch"),
-        HomeItem("ساعت جهانی", R.drawable.home_worldclock, "worldclock"),
-        HomeItem("دستیار صوتی", R.drawable.home_assistant, "assistant")
+        HomeItem("بیدارباش", R.drawable.icon_alarm, "alarm"),
+        HomeItem("یادآور", R.drawable.icon_reminder, "reminder"),
+        HomeItem("یادآور دارو", R.drawable.icon_medicine, "medicine"),
+        HomeItem("کرنومتر", R.drawable.icon_stopwatch, "stopwatch"),
+        HomeItem("ساعت جهانی", R.drawable.icon_worldclock, "worldclock"),
+        HomeItem("دستیار صوتی", R.drawable.icon_voice, "assistant")
     )
 
     val homeBackgroundBrush = if (backgroundGradientColors.isNotEmpty()) Brush.linearGradient(backgroundGradientColors.map { Color(it) }) else Brush.linearGradient(listOf(Color(backgroundColor), Color(backgroundColor)))
