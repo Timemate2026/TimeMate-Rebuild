@@ -1,5 +1,9 @@
 package com.timemate.app.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -369,7 +373,14 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 .height(460.dp)
                 .padding(bottom = 38.dp)
         ) {
-            items(items) { item ->
+            items(items.size) { index ->
+                val item = items[index]
+                val activeCount = when (item.route) {
+                    "alarm" -> activeAlarmCount
+                    "reminder" -> activeReminderCount
+                    "medicine" -> activeMedicineCount
+                    else -> 0
+                }
                 HomeMenuCard(
                     modifier = Modifier.fillMaxWidth().height(130.dp),
                     onClick = { onNavigate(item.route) }
@@ -422,6 +433,20 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                             textAlign = TextAlign.Center
                         )
                     }
+                    }
+                    if (activeCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(if (index % 2 == 0) Alignment.TopStart else Alignment.TopEnd)
+                                .padding(top = 15.dp, start = if (index % 2 == 0) 15.dp else 0.dp, end = if (index % 2 == 1) 15.dp else 0.dp)
+                                .sizeIn(minWidth = 25.dp, minHeight = 25.dp)
+                                .background(Color(0xFF171717), RoundedCornerShape(50))
+                                .border(1.dp, Color(0xFFD6B66F), RoundedCornerShape(50))
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(activeCount.toString(), color = Color(0xFFE7C77E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -554,10 +579,18 @@ private fun HomeMenuCard(
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.93f else 1f,
+        animationSpec = spring(stiffness = 650f, dampingRatio = 0.62f),
+        label = "home_menu_press_scale"
+    )
     Box(
         modifier = modifier
             .background(Color.Transparent)
-            .clickable(onClick = onClick),
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         content = content
     )
 }
