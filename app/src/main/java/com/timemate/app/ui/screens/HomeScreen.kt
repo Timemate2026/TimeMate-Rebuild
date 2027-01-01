@@ -55,6 +55,9 @@ import com.timemate.app.ui.components.CurrentWeather
 import com.timemate.app.ui.components.WeatherWidget
 import com.timemate.app.ui.components.WeatherLocationDialog
 import com.timemate.app.ui.components.fetchCurrentWeather
+import com.timemate.app.ui.components.FiveDayWeather
+import com.timemate.app.ui.components.fetchFiveDayWeather
+import com.timemate.app.ui.components.WeatherForecastDialog
 import com.timemate.app.ui.theme.BackgroundLight
 import com.timemate.app.ui.theme.PrimaryBlue
 import com.timemate.app.ui.theme.TextPrimary
@@ -107,6 +110,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     var menuExpanded by remember { mutableStateOf(false) }
     val weatherPrefs = remember(context) { context.getSharedPreferences("timemate_weather", 0) }
     var weatherDialog by remember { mutableStateOf(false) }
+    var weatherForecastDialog by remember { mutableStateOf(false) }
+    var fiveDayForecast by remember { mutableStateOf<FiveDayWeather?>(null) }
+    var forecastError by remember { mutableStateOf<String?>(null) }
     var weatherRefresh by remember { mutableIntStateOf(0) }
     var weatherLoading by remember { mutableStateOf(false) }
     var currentWeather by remember { mutableStateOf<CurrentWeather?>(null) }
@@ -121,14 +127,27 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             ) else null
         )
     }
-    LaunchedEffect(weatherPlace, weatherRefresh) {
+    LaunchedEffect(weatherPlace, weatherRefresh, weatherForecastDialog) {
         val place = weatherPlace
         if (place != null) {
             weatherLoading = true
-            try { currentWeather = fetchCurrentWeather(place) }
-            catch (_: Exception) { currentWeather = null }
-            finally { weatherLoading = false }
-        } else currentWeather = null
+            forecastError = null
+            try {
+                if (weatherForecastDialog) {
+                    val result = fetchFiveDayWeather(place)
+                    fiveDayForecast = result
+                    currentWeather = result.current
+                } else {
+                    currentWeather = fetchCurrentWeather(place)
+                }
+            } catch (_: Exception) {
+                if (weatherForecastDialog) forecastError = "دریافت پیش‌بینی ممکن نشد؛ اتصال اینترنت را بررسی کن."
+            } finally { weatherLoading = false }
+        } else {
+            currentWeather = null
+            fiveDayForecast = null
+            forecastError = "ابتدا از منوی آب‌وهوا یک شهر انتخاب کن."
+        }
     }
     var showThemeChoices by remember { mutableStateOf(false) }
     var showPalette by remember { mutableStateOf(false) }
@@ -377,7 +396,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 weather = currentWeather,
                 loading = weatherLoading,
                 onRefresh = { weatherRefresh++ },
-                onOpenSettings = { weatherDialog = true },
+                onOpenSettings = { weatherForecastDialog = true },
                 modifier = Modifier.align(Alignment.CenterEnd).offset(x = 3.dp)
             )
         }
@@ -486,6 +505,16 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 textAlign = TextAlign.Center
             )
         }
+
+    WeatherForecastDialog(
+        visible = weatherForecastDialog,
+        place = weatherPlace,
+        forecast = fiveDayForecast,
+        loading = weatherLoading,
+        error = forecastError,
+        onRefresh = { weatherRefresh++ },
+        onDismiss = { weatherForecastDialog = false }
+    )
 
     WeatherLocationDialog(
         visible = weatherDialog,
