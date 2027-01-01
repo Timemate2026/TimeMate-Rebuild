@@ -381,12 +381,39 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 )
                 val topY = inset
                 val bottomY = size.height - inset
-                drawLine(gradient, androidx.compose.ui.geometry.Offset(startX, topY),
-                    androidx.compose.ui.geometry.Offset(endX, topY), strokeWidth = 2.8.dp.toPx(),
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                drawLine(gradient, androidx.compose.ui.geometry.Offset(startX, bottomY),
-                    androidx.compose.ui.geometry.Offset(endX, bottomY), strokeWidth = 2.8.dp.toPx(),
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                // Sculpted gold ribbons grow out of the clock rim and frame the weather area.
+                val upperRibbon = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(startX, topY)
+                    cubicTo(
+                        startX + 30.dp.toPx(), topY - 5.dp.toPx(),
+                        startX + 54.dp.toPx(), topY + 9.dp.toPx(),
+                        startX + 82.dp.toPx(), topY + 2.dp.toPx()
+                    )
+                    cubicTo(
+                        startX + 112.dp.toPx(), topY - 6.dp.toPx(),
+                        endX - 30.dp.toPx(), topY,
+                        endX, topY
+                    )
+                }
+                val lowerRibbon = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(startX, bottomY)
+                    cubicTo(
+                        startX + 30.dp.toPx(), bottomY + 5.dp.toPx(),
+                        startX + 54.dp.toPx(), bottomY - 9.dp.toPx(),
+                        startX + 82.dp.toPx(), bottomY - 2.dp.toPx()
+                    )
+                    cubicTo(
+                        startX + 112.dp.toPx(), bottomY + 6.dp.toPx(),
+                        endX - 30.dp.toPx(), bottomY,
+                        endX, bottomY
+                    )
+                }
+                drawPath(upperRibbon, gradient, style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 3.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round
+                ))
+                drawPath(lowerRibbon, gradient, style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 3.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round
+                ))
             }
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
                 DigitalClock()
