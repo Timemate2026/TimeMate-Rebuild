@@ -418,7 +418,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 loading = weatherLoading,
                 onRefresh = { weatherRefresh++ },
                 onOpenSettings = { weatherForecastDialog = true },
-                modifier = Modifier.align(Alignment.CenterEnd).offset(x = 3.dp)
+                modifier = Modifier.align(Alignment.CenterEnd).offset(x = (-7).dp)
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
