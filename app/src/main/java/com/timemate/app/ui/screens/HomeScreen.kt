@@ -8,6 +8,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -22,6 +24,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -90,7 +94,7 @@ private fun paletteBrush(choice: PaletteChoice, index: Int): Brush {
 
 data class HomeItem(
     val title: String,
-    val icon: Int,
+    val iconRes: Int,
     val route: String
 )
 
@@ -205,12 +209,12 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }
     }
     val items = listOf(
-        HomeItem("بیدارباش", R.drawable.icon_alarm, "alarm"),
-        HomeItem("یادآور", R.drawable.icon_reminder, "reminder"),
-        HomeItem("یادآور دارو", R.drawable.icon_medicine, "medicine"),
-        HomeItem("کرنومتر", R.drawable.icon_stopwatch, "stopwatch"),
-        HomeItem("ساعت جهانی", R.drawable.icon_worldclock, "worldclock"),
-        HomeItem("دستیار صوتی", R.drawable.icon_voice, "assistant")
+        HomeItem("بیدارباش", R.drawable.home_alarm, "alarm"),
+        HomeItem("یادآور", R.drawable.home_reminder, "reminder"),
+        HomeItem("یادآور دارو", R.drawable.home_medicine, "medicine"),
+        HomeItem("کرنومتر", R.drawable.home_stopwatch, "stopwatch"),
+        HomeItem("ساعت جهانی", R.drawable.home_worldclock, "worldclock"),
+        HomeItem("دستیار صوتی", R.drawable.home_assistant, "assistant")
     )
 
     val homeBackgroundBrush = if (backgroundGradientColors.isNotEmpty()) Brush.linearGradient(backgroundGradientColors.map { Color(it) }) else Brush.linearGradient(listOf(Color(backgroundColor), Color(backgroundColor)))
@@ -370,58 +374,77 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 .padding(bottom = 38.dp)
         ) {
             items(items) { item ->
+                val cardInteraction = remember { MutableInteractionSource() }
+                val isCardPressed by cardInteraction.collectIsPressedAsState()
+                val iconScale by animateFloatAsState(
+                    targetValue = if (isCardPressed) 0.93f else 1f,
+                    animationSpec = tween(durationMillis = 130),
+                    label = "homeIconPressScale"
+                )
+                val badgeCount = when (item.route) {
+                    "alarm" -> activeAlarmCount
+                    "reminder" -> activeReminderCount
+                    "medicine" -> activeMedicineCount
+                    else -> 0
+                }
                 HomeMenuCard(
                     modifier = Modifier.fillMaxWidth().height(130.dp),
+                    interactionSource = cardInteraction,
                     onClick = { onNavigate(item.route) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(vertical = 1.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Box(
-                            modifier = Modifier.size(93.dp),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(vertical = 1.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Canvas(
+                            Box(
                                 modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .offset(y = 5.dp)
-                                    .width(64.dp)
-                                    .height(12.dp)
+                                    .size(93.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
-                                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                                val softShadow = Brush.radialGradient(
-                                    colors = listOf(
-                                        Color.Black.copy(alpha = 0.22f),
-                                        Color.Black.copy(alpha = 0.10f),
-                                        Color.Transparent
-                                    ),
-                                    center = center,
-                                    radius = size.width / 2f
+                                Image(
+                                    painter = painterResource(id = item.iconRes),
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(93.dp)
                                 )
-                                drawOval(
-                                    brush = softShadow,
-                                    topLeft = androidx.compose.ui.geometry.Offset.Zero,
-                                    size = size
-                                )
+                                if (badgeCount > 0) {
+                                    val badgeAlignment = if (items.indexOf(item) % 2 == 0) Alignment.TopStart else Alignment.TopEnd
+                                    Box(
+                                        modifier = Modifier
+                                            .align(badgeAlignment)
+                                            .offset(
+                                                x = if (badgeAlignment == Alignment.TopStart) 15.dp else (-15).dp,
+                                                y = 15.dp
+                                            )
+                                            .sizeIn(minWidth = 23.dp, minHeight = 23.dp)
+                                            .background(Color(0xFF17130E), RoundedCornerShape(50))
+                                            .border(1.4.dp, Color(0xFFE5BD69), RoundedCornerShape(50))
+                                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "$badgeCount",
+                                            color = Color(0xFFFFE6A3),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
                             }
-                            Image(
-                                painter = painterResource(id = item.icon),
-                                contentDescription = item.title,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(93.dp)
+                            Text(
+                                text = item.title,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextPrimary.copy(alpha = 0.68f),
+                                textAlign = TextAlign.Center
                             )
                         }
-                        Text(
-                            text = item.title,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextPrimary.copy(alpha = 0.68f),
-                            textAlign = TextAlign.Center
-                        )
-                    }
                     }
                 }
             }
@@ -551,13 +574,18 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 @Composable
 private fun HomeMenuCard(
     modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource,
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier = modifier
             .background(Color.Transparent)
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
         content = content
     )
 }
