@@ -391,6 +391,17 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
                 DigitalClock()
             }
+            if (currentWeather != null) {
+                Text(
+                    "${currentWeather.temperature}°",
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF252525),
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center).offset(x = 84.dp).width(54.dp)
+                )
+            }
             WeatherWidget(
                 place = weatherPlace,
                 weather = currentWeather,
