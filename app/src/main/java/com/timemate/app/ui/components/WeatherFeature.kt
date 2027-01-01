@@ -276,7 +276,7 @@ fun WeatherWidget(
             if (loading && weather == null) {
                 CircularProgressIndicator(modifier = Modifier.size(34.dp), color = Color(0xFFB58A32), strokeWidth = 2.dp)
             } else if (weather != null) {
-                WeatherGlyph(weather.code, weather.isDay, Modifier.size(96.dp).offset(x = 10.dp, y = (-22).dp))
+                WeatherGlyph(weather.code, weather.isDay, Modifier.size(96.dp).offset(x = 10.dp, y = (-17).dp))
             } else {
                 Icon(Icons.Rounded.CloudQueue, null, tint = Color(0xFFB58A32), modifier = Modifier.size(38.dp))
             }
@@ -290,7 +290,7 @@ fun WeatherWidget(
                 color = Color(0xFF252525),
                 maxLines = 1,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 0.dp, bottom = 3.dp)
+                modifier = Modifier.fillMaxWidth().offset(y = (-10).dp).padding(top = 0.dp, bottom = 3.dp)
             )
         }
 
@@ -497,7 +497,7 @@ fun WeatherForecastDialog(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("بیشینه / کمینه", color = gold, fontSize = 11.sp)
                     val today = forecast?.days?.firstOrNull()
-                    Text(today?.let { "${it.max}° / ${it.min}°" } ?: "-- / --", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(today?.let { "${it.min}° / ${it.max}°" } ?: "-- / --", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(13.dp))
@@ -530,7 +530,7 @@ fun WeatherForecastDialog(
                             WeatherGlyph(day.code, true, Modifier.size(43.dp).weight(1f))
                             Column(Modifier.weight(1.45f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("بیشینه / کمینه", color = gold, fontSize = 9.sp)
-                                Text("${day.max}° / ${day.min}°", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("${day.min}° / ${day.max}°", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                             Column(Modifier.weight(.75f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("میانگین", color = gold, fontSize = 9.sp)
