@@ -5,7 +5,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.BitmapFactory
@@ -366,55 +365,17 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         Spacer(modifier = Modifier.height(20.dp))
 
         Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
-            // Bold black-to-gold rails meet the upper and lower right edges of the clock.
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val radius = 97.dp.toPx()
-                val inset = 5.dp.toPx()
-                val contactX = kotlin.math.sqrt(radius * radius - (radius - inset) * (radius - inset))
-                val clockCenterX = size.width / 2f - 58.dp.toPx()
-                val startX = clockCenterX + contactX
-                val endX = size.width
-                val gradient = Brush.horizontalGradient(
-                    colors = listOf(Color(0xFF171717), Color(0xFF5C4827), Color(0xFFB58A32), Color(0xFFE4C77F)),
-                    startX = startX,
-                    endX = endX
-                )
-                val topY = inset
-                val bottomY = size.height - inset
-                // Sculpted gold ribbons grow out of the clock rim and frame the weather area.
-                val upperRibbon = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(startX, topY)
-                    cubicTo(
-                        startX + 30.dp.toPx(), topY - 5.dp.toPx(),
-                        startX + 54.dp.toPx(), topY + 9.dp.toPx(),
-                        startX + 82.dp.toPx(), topY + 2.dp.toPx()
-                    )
-                    cubicTo(
-                        startX + 112.dp.toPx(), topY - 6.dp.toPx(),
-                        endX - 30.dp.toPx(), topY,
-                        endX, topY
-                    )
-                }
-                val lowerRibbon = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(startX, bottomY)
-                    cubicTo(
-                        startX + 30.dp.toPx(), bottomY + 5.dp.toPx(),
-                        startX + 54.dp.toPx(), bottomY - 9.dp.toPx(),
-                        startX + 82.dp.toPx(), bottomY - 2.dp.toPx()
-                    )
-                    cubicTo(
-                        startX + 112.dp.toPx(), bottomY + 6.dp.toPx(),
-                        endX - 30.dp.toPx(), bottomY,
-                        endX, bottomY
-                    )
-                }
-                drawPath(upperRibbon, gradient, style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = 3.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round
-                ))
-                drawPath(lowerRibbon, gradient, style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = 3.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round
-                ))
-            }
+            // User-provided luxury black-and-gold panel, positioned to tuck beneath the clock rim.
+            Image(
+                painter = painterResource(id = R.drawable.weather_luxury_panel),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .offset(x = 2.dp)
+                    .width(220.dp)
+                    .height(160.dp)
+            )
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
                 DigitalClock()
             }
