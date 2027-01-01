@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -21,6 +23,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -272,8 +276,16 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 .padding(bottom = 38.dp)
         ) {
             items(items) { item ->
+                val cardInteraction = remember { MutableInteractionSource() }
+                val isCardPressed by cardInteraction.collectIsPressedAsState()
+                val iconScale by animateFloatAsState(
+                    targetValue = if (isCardPressed) 0.93f else 1f,
+                    animationSpec = tween(durationMillis = 130),
+                    label = "homeIconPressScale"
+                )
                 HomeMenuCard(
                     modifier = Modifier.fillMaxWidth().height(130.dp),
+                    interactionSource = cardInteraction,
                     onClick = { onNavigate(item.route) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
@@ -319,6 +331,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         Box(
                             modifier = Modifier
                                 .size(54.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
                                 .shadow(7.dp, RoundedCornerShape(18.dp), clip = false)
                                 .background(
                                     Brush.linearGradient(
@@ -466,6 +482,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 @Composable
 private fun HomeMenuCard(
     modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource,
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -486,7 +503,11 @@ private fun HomeMenuCard(
                 Brush.linearGradient(listOf(Color(0xFFFFFDF4), Color(0xFF9A6A28), Color(0xFFFFE8A5))),
                 outerShape
             )
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .padding(3.dp)
     ) {
         Box(
