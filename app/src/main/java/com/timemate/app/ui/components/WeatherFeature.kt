@@ -9,6 +9,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.*
@@ -37,6 +44,50 @@ data class WeatherPlace(
 }
 
 data class CurrentWeather(val temperature: Int, val code: Int, val isDay: Boolean)
+
+data class WeatherForecastDay(
+    val date: String,
+    val weekday: String,
+    val code: Int,
+    val max: Int,
+    val min: Int,
+    val mean: Int
+)
+
+data class FiveDayWeather(
+    val current: CurrentWeather,
+    val days: List<WeatherForecastDay>
+)
+
+suspend fun fetchFiveDayWeather(place: WeatherPlace): FiveDayWeather = withContext(Dispatchers.IO) {
+    val json = getJson("https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean&forecast_days=5&timezone=auto")
+    val currentJson = json.getJSONObject("current")
+    val current = CurrentWeather(
+        currentJson.getDouble("temperature_2m").toInt(),
+        currentJson.getInt("weather_code"),
+        currentJson.getInt("is_day") == 1
+    )
+    val daily = json.getJSONObject("daily")
+    val dates = daily.getJSONArray("time")
+    val codes = daily.getJSONArray("weather_code")
+    val highs = daily.getJSONArray("temperature_2m_max")
+    val lows = daily.getJSONArray("temperature_2m_min")
+    val means = daily.getJSONArray("temperature_2m_mean")
+    val weekdays = mapOf(
+        Calendar.SATURDAY to "شنبه", Calendar.SUNDAY to "یکشنبه",
+        Calendar.MONDAY to "دوشنبه", Calendar.TUESDAY to "سه‌شنبه",
+        Calendar.WEDNESDAY to "چهارشنبه", Calendar.THURSDAY to "پنجشنبه",
+        Calendar.FRIDAY to "جمعه"
+    )
+    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val days = (0 until minOf(5, dates.length())).map { i ->
+        val date = dates.getString(i)
+        val calendar = Calendar.getInstance().apply { time = parser.parse(date)!! }
+        WeatherForecastDay(date, weekdays[calendar.get(Calendar.DAY_OF_WEEK)] ?: "", codes.getInt(i),
+            highs.getDouble(i).toInt(), lows.getDouble(i).toInt(), means.getDouble(i).toInt())
+    }
+    FiveDayWeather(current, days)
+}
 
 private fun getJson(url: String): JSONObject {
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -393,3 +444,116 @@ fun WeatherLocationDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
 }
+
+
+@Composable
+fun WeatherForecastDialog(
+    visible: Boolean,
+    place: WeatherPlace?,
+    forecast: FiveDayWeather?,
+    loading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (!visible) return
+    val gold = Color(0xFFD8B45F)
+    val mutedGold = Color(0xFF9D7936)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                .heightIn(max = 760.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF090909), Color(0xFF171511), Color(0xFF050505))))
+                .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFFFFE39A), mutedGold, Color(0xFF5C421B))), RoundedCornerShape(26.dp))
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("TIMEMATE WEATHER", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("پیش‌بینی آب‌وهوا", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(place?.displayName ?: "شهر انتخاب نشده", color = gold, fontSize = 12.sp)
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = "بستن", tint = gold, modifier = Modifier.size(27.dp))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF111111)).border(1.dp, mutedGold, RoundedCornerShape(18.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("دمای فعلی", color = gold, fontSize = 12.sp)
+                    Text(forecast?.current?.let { "${it.temperature}°" } ?: "--", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Text(forecast?.current?.let { weatherDescription(it.code, it.isDay) } ?: "وضعیت امروز", color = Color(0xFFE0D6C1), fontSize = 11.sp)
+                }
+                if (forecast != null) WeatherGlyph(forecast.current.code, forecast.current.isDay, Modifier.size(86.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("بیشینه / کمینه", color = gold, fontSize = 11.sp)
+                    val today = forecast?.days?.firstOrNull()
+                    Text(today?.let { "${it.max}° / ${it.min}°" } ?: "-- / --", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(13.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).height(1.dp).background(mutedGold))
+                Text("  پیش‌بینی ۵ روز آینده  ", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.weight(1f).height(1.dp).background(mutedGold))
+            }
+            Spacer(Modifier.height(9.dp))
+            if (loading && forecast == null) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = gold)
+                }
+            } else if (error != null && forecast == null) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(error, color = Color.White, textAlign = TextAlign.Center)
+                }
+            } else {
+                Column(Modifier.weight(1f, fill = false).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    forecast?.days?.forEachIndexed { index, day ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                                .background(if (index == 0) Color(0xFF292216) else Color(0xFF111111))
+                                .border(1.dp, if (index == 0) gold else Color(0xFF66502A), RoundedCornerShape(15.dp))
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(day.weekday, color = Color(0xFFFFE4A1), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.width(57.dp), textAlign = TextAlign.Center)
+                            WeatherGlyph(day.code, true, Modifier.size(43.dp).weight(1f))
+                            Column(Modifier.weight(1.45f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("بیشینه / کمینه", color = gold, fontSize = 9.sp)
+                                Text("${day.max}° / ${day.min}°", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(.75f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("میانگین", color = gold, fontSize = 9.sp)
+                                Text("${day.mean}°", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = onRefresh,
+                modifier = Modifier.fillMaxWidth().height(47.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF211A0D), contentColor = Color(0xFFFFD978)),
+                shape = RoundedCornerShape(24.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, gold)
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (loading) "در حال به‌روزرسانی..." else "به‌روزرسانی وضعیت هوا", fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(if (loading) "در حال دریافت اطلاعات..." else "اطلاعات پیش‌بینی از سرویس هواشناسی دریافت می‌شود", color = Color(0xFFB8AA8D), fontSize = 9.sp)
+        }
+    }
+}
+
