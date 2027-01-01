@@ -347,28 +347,27 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         Spacer(modifier = Modifier.height(20.dp))
 
         Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
-            // Fine gold rails extend from the clock's right edge to the screen edge,
-            // framing the weather area without changing the clock's position or size.
+            // Bold black-to-gold rails meet the upper and lower right edges of the clock.
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val density = density
-                val startX = 214.dp.toPx()
-                val endX = size.width - 1.dp.toPx()
-                val gold = Brush.horizontalGradient(
-                    listOf(Color(0xFFD8B56A).copy(alpha = 0.18f), Color(0xFFB58A32), Color(0xFFE8CF91))
+                val radius = 97.dp.toPx()
+                val inset = 5.dp.toPx()
+                val contactX = kotlin.math.sqrt(radius * radius - (radius - inset) * (radius - inset))
+                val clockCenterX = size.width / 2f - 58.dp.toPx()
+                val startX = clockCenterX + contactX
+                val endX = size.width
+                val gradient = Brush.horizontalGradient(
+                    colors = listOf(Color(0xFF171717), Color(0xFF5C4827), Color(0xFFB58A32), Color(0xFFE4C77F)),
+                    startX = startX,
+                    endX = endX
                 )
-                val topY = 5.dp.toPx()
-                val bottomY = size.height - 5.dp.toPx()
-                drawLine(gold, androidx.compose.ui.geometry.Offset(startX, topY),
-                    androidx.compose.ui.geometry.Offset(endX, topY), strokeWidth = 1.35.dp.toPx(),
+                val topY = inset
+                val bottomY = size.height - inset
+                drawLine(gradient, androidx.compose.ui.geometry.Offset(startX, topY),
+                    androidx.compose.ui.geometry.Offset(endX, topY), strokeWidth = 2.8.dp.toPx(),
                     cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                drawLine(gold, androidx.compose.ui.geometry.Offset(startX, bottomY),
-                    androidx.compose.ui.geometry.Offset(endX, bottomY), strokeWidth = 1.35.dp.toPx(),
+                drawLine(gradient, androidx.compose.ui.geometry.Offset(startX, bottomY),
+                    androidx.compose.ui.geometry.Offset(endX, bottomY), strokeWidth = 2.8.dp.toPx(),
                     cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                // Small polished terminal accents echo the watch's gold indices.
-                drawCircle(Color(0xFFD8B56A), radius = 2.dp.toPx(),
-                    center = androidx.compose.ui.geometry.Offset(endX - 1.dp.toPx(), topY))
-                drawCircle(Color(0xFFD8B56A), radius = 2.dp.toPx(),
-                    center = androidx.compose.ui.geometry.Offset(endX - 1.dp.toPx(), bottomY))
             }
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
                 DigitalClock()
