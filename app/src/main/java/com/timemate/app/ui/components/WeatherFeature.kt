@@ -299,7 +299,7 @@ fun WeatherWidget(
                     color = Color(0xFFFFF4E6),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    modifier = Modifier.offset(x = (-18).dp)
+                    modifier = Modifier.offset(x = 12.dp)
                 )
             }
             Text(
@@ -307,7 +307,7 @@ fun WeatherWidget(
                     ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFF2E8D7),
+                color = Color(0xFFFFF8EE),
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
