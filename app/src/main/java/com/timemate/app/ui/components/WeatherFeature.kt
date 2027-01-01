@@ -282,18 +282,6 @@ fun WeatherWidget(
             }
         }
 
-        if (weather != null) {
-            Text(
-                "${weather.temperature}°",
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF252525),
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().offset(y = (-10).dp).padding(top = 0.dp, bottom = 3.dp)
-            )
-        }
-
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -306,8 +294,8 @@ fun WeatherWidget(
             ) {
                 Text(
                     weather?.let { weatherDescription(it.code, it.isDay) } ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF77736B),
                     textAlign = TextAlign.Center,
                     maxLines = 1
