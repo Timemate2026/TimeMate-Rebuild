@@ -172,7 +172,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     // Decode the bundled weather artwork directly to a Bitmap. Compose painterResource()
     // assumes a BitmapDrawable for this WebP resource on some Android versions and can crash.
     val weatherPanelBitmap = remember(context) {
-        runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.weather_luxury_panel)?.asImageBitmap() }.getOrNull()
+        runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.weather_luxury_panel_fixed)?.asImageBitmap() }.getOrNull()
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     val alarmPrefs = remember(context) { context.getSharedPreferences("timemate_alarms", 0) }
@@ -393,7 +393,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     "${weather.temperature}°",
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF252525),
+                    color = Color(0xFFFFE2A0),
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center).offset(x = 84.dp).width(54.dp)
