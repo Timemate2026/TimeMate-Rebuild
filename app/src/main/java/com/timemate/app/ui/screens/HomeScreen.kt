@@ -398,7 +398,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                             Spacer(Modifier.width(12.dp))
                             Text("Version", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
                             Spacer(Modifier.weight(1f))
-                            Text(com.timemate.app.BuildConfig.VERSION_NAME, fontSize = 11.sp, color = Color(0xFF9A927F))
+                            Text(context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0", fontSize = 11.sp, color = Color(0xFF9A927F))
                             Spacer(Modifier.width(5.dp))
                             Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
                         }
@@ -575,7 +575,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("TimeMate", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9B793A))
-                    Text("Version ${com.timemate.app.BuildConfig.VERSION_NAME}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("Version ${context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0"}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     Text("نسخه برنامه به‌صورت خودکار از مشخصات نصب‌شده برنامه خوانده می‌شود و با انتشار نسخه جدید تغییر می‌کند.", fontSize = 13.sp, color = TextPrimary)
                 }
             },
