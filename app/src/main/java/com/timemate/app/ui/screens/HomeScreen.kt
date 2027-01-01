@@ -371,9 +371,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Box(modifier = Modifier.fillMaxWidth().height(194.dp).clipToBounds()) {
-            // Full original artwork canvas is stretched so its visible gold frame spans the
-            // weather area vertically; transparent margins are clipped at the clock's top/bottom.
+        Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
+            // Extend the artwork beyond the padded content edge to the physical screen edge.
+            // A taller canvas expands the visible upper and lower wave contours around the clock.
             weatherPanelBitmap?.let { panelBitmap ->
                 Image(
                     bitmap = panelBitmap,
@@ -381,8 +381,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .width(290.dp)
-                        .height(370.dp)
+                        .offset(x = 20.dp)
+                        .width(310.dp)
+                        .height(410.dp)
                 )
             }
             Box(modifier = Modifier.align(Alignment.Center).wrapContentWidth().offset(x = (-58).dp)) {
