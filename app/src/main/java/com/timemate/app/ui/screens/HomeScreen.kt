@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import com.timemate.app.R
 import com.timemate.app.ui.components.DigitalClock
 import com.timemate.app.ui.components.NeoCard
+import com.timemate.app.reminder.ReminderStore
+import com.timemate.app.medicine.MedicineStore
 import com.timemate.app.ui.theme.BackgroundLight
 import com.timemate.app.ui.theme.PrimaryBlue
 import com.timemate.app.ui.theme.TextPrimary
@@ -133,18 +135,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
         }.getOrDefault(0)
     }
     fun refreshActiveReminders() {
-        val raw = reminderPrefs.getString("items", "[]") ?: "[]"
-        activeReminderCount = runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
-        }.getOrDefault(0)
+        activeReminderCount = ReminderStore.all(context).count { it.enabled }
     }
     fun refreshActiveMedicines() {
-        val raw = medicinePrefs.getString("items", "[]") ?: "[]"
-        activeMedicineCount = runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).count { array.optJSONObject(it)?.optBoolean("enabled", true) == true }
-        }.getOrDefault(0)
+        activeMedicineCount = MedicineStore.all(context).count { it.enabled }
     }
     DisposableEffect(lifecycleOwner, alarmPrefs, reminderPrefs, medicinePrefs) {
         refreshActiveAlarms()
@@ -295,33 +289,6 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         "medicine" -> activeMedicineCount
                         else -> 0
                     }
-                    if (badgeCount > 0) {
-                        val badgeBackground = when (item.route) {
-                            "reminder" -> Color(0xFFEDE7FA)
-                            "medicine" -> Color(0xFFE2F0EA)
-                            else -> Color(0xFFF7F0E2)
-                        }
-                        val badgeBorder = when (item.route) {
-                            "reminder" -> Color(0xFF9A87D1)
-                            "medicine" -> Color(0xFF5C9B83)
-                            else -> Color(0xFFB89453)
-                        }
-                        val badgeText = when (item.route) {
-                            "reminder" -> Color(0xFF59468F)
-                            "medicine" -> Color(0xFF236B55)
-                            else -> Color(0xFF765A2D)
-                        }
-                        Box(
-                            modifier = Modifier.align(Alignment.TopEnd)
-                                .sizeIn(minWidth = 27.dp, minHeight = 27.dp)
-                                .background(badgeBackground, RoundedCornerShape(50))
-                                .border(1.dp, badgeBorder, RoundedCornerShape(50))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("$badgeCount", color = badgeText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -362,6 +329,26 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.size(35.dp)
                             )
+                            if (badgeCount > 0) {
+                                val badgeAlignment = if (items.indexOf(item) % 2 == 0) Alignment.TopStart else Alignment.TopEnd
+                                Box(
+                                    modifier = Modifier
+                                        .align(badgeAlignment)
+                                        .offset(x = if (badgeAlignment == Alignment.TopStart) 15.dp else (-15).dp, y = 15.dp)
+                                        .sizeIn(minWidth = 23.dp, minHeight = 23.dp)
+                                        .background(Color(0xFF17130E), RoundedCornerShape(50))
+                                        .border(1.4.dp, Color(0xFFE5BD69), RoundedCornerShape(50))
+                                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "$badgeCount",
+                                        color = Color(0xFFFFE6A3),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
