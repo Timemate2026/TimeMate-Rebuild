@@ -388,6 +388,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                             }
                             Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
                         }
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
+                                .background(Color(0xFFECE7DE))
+                        )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
