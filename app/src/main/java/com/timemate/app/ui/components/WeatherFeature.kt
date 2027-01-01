@@ -278,7 +278,7 @@ fun WeatherWidget(
             } else if (weather != null) {
                 WeatherGlyph(weather.code, weather.isDay, Modifier.size(96.dp).offset(x = 10.dp, y = (-17).dp))
             } else {
-                Icon(Icons.Rounded.CloudQueue, null, tint = Color(0xFFB58A32), modifier = Modifier.size(38.dp))
+                Icon(Icons.Rounded.CloudQueue, null, tint = Color(0xFFFFC45C), modifier = Modifier.size(38.dp))
             }
         }
 
@@ -296,7 +296,7 @@ fun WeatherWidget(
                     weather?.let { weatherDescription(it.code, it.isDay) } ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF77736B),
+                    color = Color(0xFFF2E8D7),
                     textAlign = TextAlign.Center,
                     maxLines = 1
                 )
@@ -304,7 +304,7 @@ fun WeatherWidget(
                     place?.name ?: "انتخاب شهر",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF76613C),
+                    color = Color(0xFFFFD27A),
                     maxLines = 1
                 )
             }
