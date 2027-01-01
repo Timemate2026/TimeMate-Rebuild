@@ -98,7 +98,10 @@ fun GuideScreen(onBack: () -> Unit) {
                 "حالت ذخیره باتری یا محدودیت فعالیت پس‌زمینه ممکن است اجرای به‌موقع هشدارها را مختل کند.",
                 "برای آب‌وهوا و جست‌وجوی شهر، اتصال اینترنت لازم است.",
                 "برای دستیار صوتی، مجوز میکروفون و تنظیم صدای گوشی را بررسی کنید."
-            ), "نام و محل بعضی تنظیمات ممکن است با توجه به مدل گوشی و نسخه اندروید متفاوت باشد.")
+            ), "نام و محل بعضی تنظیمات ممکن است با توجه به مدل گوشی و نسخه اندروید متفاوت باشد."),
+            GuideSection("سپاس و قدردانی", "با تشکر از اهالی کافه (Coffee 20) که در امر بهبودی این برنامه همکاری لازم رو داشتن و مشوق من بودن.", listOf(
+                "اسامی اهالی کافه: جواد • یکتا • نادیا • فرزانه • آرزو • رویا • صادق"
+            ))
         )
     }
     var expanded by remember { mutableStateOf(setOf(0)) }
@@ -183,21 +186,6 @@ fun GuideScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-            }
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFFFFFCF5))
-                    .border(1.dp, Color(0xFFD8C49B), RoundedCornerShape(16.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("سپاس و قدردانی", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9B793A))
-                Text(
-                    "با تشکر از اهالی کافه (Coffee 20) که در امر بهبودی این برنامه همکاری لازم رو داشتن و مشوق من بودن.",
-                    fontSize = 13.sp, color = ink, lineHeight = 21.sp
-                )
-                Text("اسامی اهالی کافه:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = muted)
-                Text("جواد • یکتا • نادیا • فرزانه • آرزو • رویا • صادق", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ink, lineHeight = 22.sp)
             }
             Text("TimeMate • راهنمای نسخه نصب‌شده", Modifier.fillMaxWidth().padding(vertical = 12.dp), color = muted, fontSize = 11.sp, textAlign = TextAlign.Center)
         }
