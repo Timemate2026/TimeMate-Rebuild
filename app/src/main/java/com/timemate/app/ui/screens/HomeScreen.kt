@@ -349,7 +349,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         ) {
                             Icon(Icons.Rounded.Palette, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
                             Spacer(Modifier.width(12.dp))
-                            Text("تغییر تم برنامه", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
+                            Text("تم برنامه", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
                             Spacer(Modifier.weight(1f))
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(backgroundColor, 0xFFF7F5F0.toInt(), 0xFFE7EEF2.toInt()).forEach { swatch ->
@@ -361,46 +361,6 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                                     )
                                 }
                             }
-                        }
-                        Box(
-                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
-                                .background(Color(0xFFECE7DE))
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .clickable { menuExpanded = false; onNavigate("guide") }
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text("راهنمای برنامه", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
-                            Spacer(Modifier.weight(1f))
-                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
-                        }
-                        Box(
-                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
-                                .background(Color(0xFFECE7DE))
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .clickable { menuExpanded = false; showVersionDialog = true }
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.Info, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text("Version", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
-                            Spacer(Modifier.weight(1f))
-                            Text(context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0", fontSize = 11.sp, color = Color(0xFF9A927F))
-                            Spacer(Modifier.width(5.dp))
-                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
                         }
                         Box(
                             Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
@@ -721,4 +681,44 @@ private fun HomeMenuCard(
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         content = content
     )
-}
+}                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .clickable { menuExpanded = false; onNavigate("guide") }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("راهنمای برنامه", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
+                            Spacer(Modifier.weight(1f))
+                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
+                                .background(Color(0xFFECE7DE))
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .clickable { menuExpanded = false; showVersionDialog = true }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Info, contentDescription = null, tint = Color(0xFFB58A32), modifier = Modifier.size(23.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("Version", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF292723))
+                            Spacer(Modifier.weight(1f))
+                            Text(context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0", fontSize = 11.sp, color = Color(0xFF9A927F))
+                            Spacer(Modifier.width(5.dp))
+                            Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFFB7AD9B), modifier = Modifier.size(19.dp))
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp)
+                                .background(Color(0xFFECE7DE))
+                        )
+
