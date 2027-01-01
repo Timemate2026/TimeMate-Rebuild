@@ -261,65 +261,76 @@ fun WeatherWidget(
 ) {
     Column(
         modifier = modifier
-            .width(132.dp)
+            .width(126.dp)
             .height(194.dp)
             .clickable(onClick = onOpenSettings)
-            .padding(top = 12.dp, bottom = 8.dp, start = 3.dp, end = 2.dp),
+            .padding(top = 8.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        verticalArrangement = Arrangement.Center
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (loading && weather == null) {
-                CircularProgressIndicator(modifier = Modifier.size(34.dp), color = Color(0xFFB58A32), strokeWidth = 2.dp)
-            } else if (weather != null) {
-                WeatherGlyph(weather.code, weather.isDay, Modifier.size(96.dp).offset(x = 10.dp, y = (-17).dp))
-            } else {
-                Icon(Icons.Rounded.CloudQueue, null, tint = Color(0xFFFFC45C), modifier = Modifier.size(38.dp))
-            }
+        if (loading && weather == null) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(30.dp),
+                color = Color(0xFFFFC45C),
+                strokeWidth = 2.dp
+            )
+        } else if (weather != null) {
+            WeatherGlyph(weather.code, weather.isDay, Modifier.size(72.dp))
+        } else {
+            Icon(
+                Icons.Rounded.CloudQueue,
+                contentDescription = null,
+                tint = Color(0xFFFFC45C),
+                modifier = Modifier.size(34.dp)
+            )
         }
 
+        weather?.let {
+            Text(
+                "${it.temperature}°",
+                fontSize = 29.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFFFE2A0),
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
+        }
+
+        Spacer(Modifier.height(2.dp))
+        Text(
+            weather?.let { weatherDescription(it.code, it.isDay) }
+                ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFFF2E8D7),
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+        Text(
+            place?.name ?: "انتخاب شهر",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFFFFD27A),
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp),
+            modifier = Modifier.padding(top = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    weather?.let { weatherDescription(it.code, it.isDay) } ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFF2E8D7),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-                Text(
-                    place?.name ?: "انتخاب شهر",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFFD27A),
-                    maxLines = 1
-                )
-            }
             if (loading && weather != null) {
                 CircularProgressIndicator(
-                    modifier = Modifier.padding(start = 4.dp).size(13.dp),
-                    color = Color(0xFFB58A32),
+                    modifier = Modifier.size(12.dp),
+                    color = Color(0xFFFFC45C),
                     strokeWidth = 1.5.dp
                 )
             } else {
                 Icon(
                     Icons.Rounded.Refresh,
                     contentDescription = "به‌روزرسانی آب‌وهوا",
-                    tint = Color(0xFFB58A32),
-                    modifier = Modifier.padding(start = 4.dp).size(17.dp).clickable(onClick = onRefresh)
+                    tint = Color(0xFFFFC45C),
+                    modifier = Modifier.size(15.dp).clickable(onClick = onRefresh)
                 )
             }
         }
