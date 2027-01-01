@@ -275,7 +275,7 @@ fun WeatherWidget(
                 strokeWidth = 2.dp
             )
         } else if (weather != null) {
-            WeatherGlyph(weather.code, weather.isDay, Modifier.size(72.dp))
+            WeatherGlyph(weather.code, weather.isDay, Modifier.size(72.dp).offset(y = (-30).dp))
         } else {
             Icon(
                 Icons.Rounded.CloudQueue,
@@ -287,19 +287,10 @@ fun WeatherWidget(
 
         Spacer(Modifier.height(2.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp).offset(y = (-30).dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                weather?.let { weatherDescription(it.code, it.isDay) }
-                    ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFF2E8D7),
-                textAlign = TextAlign.Center,
-                maxLines = 1
-            )
             weather?.let {
                 Text(
                     "${it.temperature}°",
@@ -311,6 +302,15 @@ fun WeatherWidget(
                     modifier = Modifier.offset(x = (-18).dp)
                 )
             }
+            Text(
+                weather?.let { weatherDescription(it.code, it.isDay) }
+                    ?: if (loading) "در حال دریافت..." else "وضعیت هوا",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFFF2E8D7),
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
