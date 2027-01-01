@@ -290,7 +290,7 @@ fun WeatherWidget(
                 "${it.temperature}°",
                 fontSize = 29.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFFFE2A0),
+                color = Color(0xFFFFF4E6),
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
